@@ -138,12 +138,15 @@ async function startBackend() {
     assert.match(await text('#saveBanner'), /Calling hours/);
     assert.deepEqual(await sync(), before, 'nothing saved while invalid');
     await page.fill('#callFrom', '09:00'); await page.fill('#callTo', '17:00');
+    await errFor(() => page.fill('#cadence', '1, two'), 'cadence-msg', /at least two day numbers/);
+    await page.fill('#cadence', ' 1, 2, 4, 7 ');
     await page.click('#save');
     await saved();
     const s = await sync();
     assert.equal(s.endpoint, 'https://script.google.com/macros/s/AKfy/exec');
     assert.equal(s.token, 'abcdefghijklmnopqrstuvwxyz123456');
     assert.equal(s.callHours, '09:00-17:00');
+    assert.equal(s.cadence, '1, 2, 4, 7');
     assert.ok(await page.isHidden('#saveBanner'));
     assert.equal(await text('#callHours-msg'), '');
   });

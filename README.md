@@ -10,9 +10,10 @@ account, and to the sites you check.
 ## Features
 
 - **Fit check.** Detects the store platform (Shopify, WooCommerce, BigCommerce, Magento, Salesforce Commerce,
-  Squarespace, Wix) and the helpdesk (Gorgias, Zendesk, Intercom, Tidio, Gladly, Kustomer, Freshworks and more) from
+  Squarespace, Wix) and the helpdesk (Gorgias, Zendesk, Intercom, Richpanel, Sierra, Decagon, Kustomer and more) from
   the requests a page makes. The toolbar badge shows the result on every site.
 - **One-click logging** to your sheet, with a duplicate check against it and, optionally, against a pipeline sheet.
+  When the company is already there, the draft lists everyone logged at it, with owner and stage, for multi-threading.
 - **Contact finder.** Emails and phone numbers from the page and its contact pages.
 - **LinkedIn capture.** Name, title and company of the current role, city and profile link from a LinkedIn
   profile, read from the page's visible text. Email and phone are not on a profile unless LinkedIn shows them to you.
@@ -20,7 +21,7 @@ account, and to the sites you check.
   and `{link}` filled in. Prospector never sends anything.
 - **Do-not-contact guard.** Red badge, warnings in the popup and in Gmail, and a confirmation before logging.
 - **Follow-ups.** Today's due rows with one-click outcomes: no answer, voicemail, connected, booked, not interested,
-  emailed, snooze.
+  emailed, snooze. An optional call cadence (Settings, e.g. 1, 2, 4, 7) sets the next call after no answer or voicemail.
 - The prospect's local time and calling window, notes per competitor helpdesk, a bulk fit check for a list of
   domains and a daily reminder.
 - **Daily numbers.** Dials, people dialled, connects, meetings booked, email/LinkedIn touches and new leads, counted

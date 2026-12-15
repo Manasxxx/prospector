@@ -270,7 +270,8 @@ function update_(req) {
 }
 
 // index -> {ok, at, entries: [[key, sheet, row, owner, stage, next, person, company]]}; one entry per key per sheet
-// (the bottom-most row wins), Tracker entries first.
+// (the bottom-most row wins), Tracker entries first. A company or domain key shared by several rows also gets one
+// entry per other row (up to 14), after that sheet's first entries, so the extension can list everyone at a company.
 function index_() {
   var c = tracker_();
   var t = readTable_(c.sh, false);
@@ -485,17 +486,19 @@ function keyMap_(recs) {
 }
 
 function pushEntries_(entries, recs) {
-  var map = keyMap_(recs), done = Object.create(null);
+  var map = keyMap_(recs), done = Object.create(null), extra = Object.create(null), more = [];
   for (var i = 0; i < recs.length; i++) {
     for (var j = 0; j < recs[i].keys.all.length; j++) {
       var k = recs[i].keys.all[j];
+      if (/^[cd]:/.test(k) && map[k] !== recs[i] && (extra[k] = (extra[k] || 0) + 1) <= 14) more.push(entry_(k, recs[i]));
       if (done[k]) continue;
       done[k] = true;
-      var r = map[k];
-      entries.push([k, r.sheet, r.row, r.owner, r.stage, r.next, r.person, r.company]);
+      entries.push(entry_(k, map[k]));
     }
   }
+  for (var m = 0; m < more.length; m++) entries.push(more[m]);
 }
+function entry_(k, r) { return [k, r.sheet, r.row, r.owner, r.stage, r.next, r.person, r.company]; }
 
 function addPeople_(people, seen, rec) {
   var emails = emailsIn_(rec.email);

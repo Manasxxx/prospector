@@ -14,14 +14,14 @@ const PLACEHOLDERS = ['first', 'company', 'me', 'link'];
 const LABELS = {
   trackerUrl: 'Tracker sheet link', pipelineUrl: 'Pipeline sheet link', pipelineTab: 'Pipeline tab',
   endpoint: 'Apps Script URL', token: 'Token', owner: 'SDR Owner', me: 'Name used in templates', link: 'Booking link',
-  remind: 'Daily reminder', remindAt: 'Reminder time', callHours: 'Calling hours', autoscan: 'Toolbar badge',
+  remind: 'Daily reminder', remindAt: 'Reminder time', callHours: 'Calling hours', cadence: 'Call cadence', autoscan: 'Toolbar badge',
   templates: 'Templates', dnc: 'Do-not-contact list', notes: 'Competitor notes'
 };
 // Message key -> inputs it marks invalid (in page order; the first invalid one gets focus).
 const INPUTS = {
   trackerUrl: ['trackerUrl'], pipelineUrl: ['pipelineUrl'], pipelineTab: ['pipelineTab'],
   endpoint: ['endpoint'], token: ['token'], owner: ['owner'], me: ['me'], link: ['link'], remindAt: ['remindAt'],
-  callHours: ['callFrom', 'callTo'], templates: ['templates'], dnc: ['dnc'], notes: ['notes']
+  callHours: ['callFrom', 'callTo'], cadence: ['cadence'], templates: ['templates'], dnc: ['dnc'], notes: ['notes']
 };
 const LOCAL_CACHE = ['meta', 'due', 'index', 'people', 'stats'];
 
@@ -129,6 +129,7 @@ function readForm() {
   v.remind = $('remind').checked;
   v.remindAt = $('remindAt').value;
   v.callHours = $('callFrom').value + '-' + $('callTo').value;
+  v.cadence = $('cadence').value.trim();
   v.autoscan = $('autoscan').checked;
   v.templates = tidy($('templates').value);
   v.notes = tidy($('notes').value);
@@ -237,6 +238,7 @@ function validate(v, dncBad) {
   const [a, b] = v.callHours.split('-');
   if (!HHMM.test(a) || !HHMM.test(b)) err.callHours = 'Pick a start and an end time.';
   else if (a >= b) err.callHours = 'The start time must be before the end time.';
+  if (v.cadence && !parseCadence(v.cadence)) err.cadence = 'Write at least two day numbers, like 1, 2, 4, 7. Leave it empty to use 2 business days every time.';
   if (dncBad.length) {
     const shown = dncBad.slice(0, 3).map(x => `line ${x.line} (“${x.raw.slice(0, 40)}”)`).join(', ');
     err.dnc = `Not an email address or domain: ${shown}${dncBad.length > 3 ? ' and ' + (dncBad.length - 3) + ' more' : ''}. Fix or delete ${dncBad.length === 1 ? 'it' : 'them'}.`;

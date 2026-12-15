@@ -268,9 +268,12 @@ const LOG_ROW = b => ({
       const g = h => psh.shown(row, h);
       g('Domains').split(/,\s*/).forEach(site => add('Pipeline', row, keysFor({ email: g('Work Email'), company: g('Company name'), linkedin: g('LinkedIn'), site })));
     }
-    const actual = new Map(r.entries.map(e => [e[1] + '|' + e[0], e[2]]));
-    a.deepEqual([...actual.entries()].sort(), [...expected.entries()].sort());
-    a.equal(r.entries.length, actual.size, 'one entry per key per sheet');
+    const actual = new Map();
+    for (const e of r.entries) if (!actual.has(e[1] + '|' + e[0])) actual.set(e[1] + '|' + e[0], e[2]);
+    a.deepEqual([...actual.entries()].sort(), [...expected.entries()].sort(), 'the first entry per key per sheet is its bottom-most row');
+    const extras = r.entries.length - actual.size;
+    a.ok(extras > 0 && r.entries.every((e, i) => r.entries.findIndex(x => x[0] === e[0] && x[1] === e[1]) === i || /^[cd]:/.test(e[0])), 'repeats only for company and domain keys');
+    a.equal(new Set(r.entries.map(e => e[0] + '|' + e[1] + '|' + e[2])).size, r.entries.length, 'never the same row twice for a key');
     const e = k => r.entries.find(x => x[0] === k && x[1] === 'Tracker');
     a.deepEqual(e('e:ava@acme-socks.com'), ['e:ava@acme-socks.com', 'Tracker', 2, 'Manas', 'In Progress', b.ymd(-3), 'Ava Example', 'Acme Socks']);
     a.equal(e('d:acme-socks.com')[2], 17); a.equal(e('c:1906')[2], 13); a.ok(e('e:orders@pinepaper.com'));

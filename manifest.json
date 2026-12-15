@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Prospector",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Fit-check D2C prospects, log them to a Google Sheet, Gmail templates, follow-ups and a do-not-contact guard.",
   "minimum_chrome_version": "116",
   "permissions": ["storage", "scripting", "webRequest", "notifications", "alarms"],

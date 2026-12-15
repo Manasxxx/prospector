@@ -19,6 +19,8 @@ Read this first, then ARCHITECTURE.md for the contracts and handoff.md for the c
 - **Touch counters**: the Call and Email/ Linkedin columns, each +1 per recorded touch.
 - **Daily numbers**: dials, people dialled, connects, meetings booked, touches and new leads per day, from the
   outcome buttons. A connect is an answered call.
+- **Cadence**: the call days counted from the first call (e.g. 1, 2, 4, 7). No answer and Voicemail use it.
+- **Team**: everyone logged at one company or domain, shown in the draft for multi-threading.
 - **Fit**: a store platform was detected (Shopify ranks first). The helpdesk is the competitor context.
 - **DNC**: the do-not-contact list of emails and domains. It wins over everything else.
 

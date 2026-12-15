@@ -169,6 +169,12 @@
       <div class="hint">The popup shows the prospect's local time and whether it is inside these hours.</div>
       <div id="callHours-msg" class="msg"></div>
     </div>
+    <div class="field">
+      <label for="cadence">Call cadence (business days, counted from the first call)</label>
+      <input id="cadence" autocomplete="off" placeholder="1, 2, 4, 7" aria-describedby="cadence-hint cadence-msg">
+      <div id="cadence-hint" class="hint">No answer and Voicemail set the next call by it. With 1, 2, 4, 7 the second call comes 1 business day after the first, the third 2 days later, the fourth 3 days later, then every 3 days. Empty: 2 business days every time.</div>
+      <div id="cadence-msg" class="msg"></div>
+    </div>
   </section>
 
   <section class="card" id="detection">

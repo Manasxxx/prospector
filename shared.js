@@ -67,6 +67,7 @@ const DEFAULTS = {
   remind: true,             // daily "follow-ups due" notification
   remindAt: '12:30',        // local time HH:MM
   callHours: '09:00-17:00', // prospect-local window considered a good time to call (Mon-Fri)
+  cadence: '',              // call days counted from the first call, e.g. "1, 2, 4, 7"; '' = each outcome's own days
   autoscan: true,           // toolbar badge on every site (network-based, no page scripts)
   dnc: [],                  // do-not-contact entries: full emails or domains
   notes: DEFAULT_NOTES,
@@ -139,11 +140,12 @@ const summaryLine = d => [
 ].filter(Boolean).join(' · ');
 
 /* ---------------- Call / touch outcomes ---------------- */
-// days: business days until the next touch; null clears Next Touch Date. inc: Tracker counter column to +1.
+// days: business days until the next touch; null clears Next Touch Date; cadence: the cadence setting decides instead.
+// inc: Tracker counter column to +1.
 // counts: daily numbers to +1 (STAT_KEYS). A connect is any call where the prospect answered.
 const OUTCOMES = [
-  { id: 'noanswer', label: 'No answer', stage: 'Tried Contacting', days: 2, inc: 'Call', counts: ['calls'] },
-  { id: 'voicemail', label: 'Voicemail', stage: 'Tried Contacting', days: 2, inc: 'Call', counts: ['calls'] },
+  { id: 'noanswer', label: 'No answer', stage: 'Tried Contacting', days: 2, inc: 'Call', counts: ['calls'], cadence: true },
+  { id: 'voicemail', label: 'Voicemail', stage: 'Tried Contacting', days: 2, inc: 'Call', counts: ['calls'], cadence: true },
   { id: 'connected', label: 'Connected', stage: 'In Progress', days: 3, inc: 'Call', counts: ['calls', 'connects'] },
   { id: 'booked', label: 'Meeting booked', stage: 'Meeting Booked', days: null, inc: 'Call', counts: ['calls', 'connects', 'booked'] },
   { id: 'notint', label: 'Not interested', stage: 'Not Interested', days: null, inc: 'Call', counts: ['calls', 'connects'] },
@@ -241,6 +243,8 @@ const VENDORS = [
   { name: 'HubSpot chat', kind: 'help', p: ['*://js.usemessages.com/*'], html: /usemessages\.com/i },
   { name: 'eDesk', kind: 'help', p: ['*://*.edesk.com/*'], html: /edesk\.com/i },
   { name: 'Siena', kind: 'help', p: ['*://*.siena.cx/*'], html: /siena\.cx/i },
+  { name: 'Sierra', kind: 'help', p: ['*://*.sierra.chat/*'], html: /sierra\.chat/i },
+  { name: 'Decagon', kind: 'help', p: ['*://*.decagon.ai/*'], html: /decagon\.ai/i },
   { name: 'Yuma', kind: 'help', p: ['*://*.yuma.ai/*'], html: /yuma\.ai/i } // storefront footprint unverified
 ];
 // Chrome match pattern -> RegExp over a full URL.
@@ -448,6 +452,23 @@ function firstName(name, email) {
   const w = lp.split(/[._-]/)[0].replace(/\d+/g, '');
   if (!ok(w) || /^(info|hello|hi|hey|contact|support|help|team|sales|admin|office|care|cs|service|orders|mail|customer|no|noreply)$/i.test(w)) return '';
   return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+
+/* ---------------- Call cadence ---------------- */
+// "1, 2, 4, 7" = call on business days 1, 2, 4 and 7 counted from the first call. null when the text is not that.
+function parseCadence(spec) {
+  const parts = String(spec || '').split(/[\s,;]+/).filter(Boolean);
+  if (parts.length < 2 || parts.some(p => !/^\d{1,2}$/.test(p) || +p < 1)) return null;
+  const days = [...new Set(parts.map(Number))].sort((a, b) => a - b);
+  return days.length < 2 ? null : days;
+}
+// Business days from this call to the next one. calls = calls made before this one (the row's Call counter).
+// After the last step the last gap repeats; without a valid cadence the outcome's own days apply.
+function cadenceGap(spec, calls, fallback) {
+  const days = parseCadence(spec);
+  if (!days) return fallback;
+  const i = Math.min(Math.max(Math.floor(+calls) || 0, 0) + 1, days.length - 1);
+  return days[i] - days[i - 1];
 }
 
 /* ---------------- Daily numbers ---------------- */

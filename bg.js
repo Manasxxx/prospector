@@ -143,7 +143,7 @@ const HANDLERS = {
   meta: m => getMeta(m),
   due: m => getDue(m),
   update: m => updateRow(m),
-  lookup: async m => ({ ok: true, match: await lookupKeys(keysFor((m && m.draft) || {})) }),
+  lookup: async m => { const keys = keysFor((m && m.draft) || {}); return { ok: true, match: await lookupKeys(keys), team: await teamFor(keys) }; },
   index: m => getIndexInfo(m),
   dnc: m => addDnc(m),
   stats: () => getStats()
@@ -364,7 +364,7 @@ async function updateRow({ item, outcome, meetingDate } = {}) {
   const s = await settings();
   const set = {};
   if (o.stage) set['Lead Stage'] = o.stage;
-  set['Next Touch Date'] = o.days === null ? '' : addBusinessDays(o.days);
+  set['Next Touch Date'] = o.days === null ? '' : addBusinessDays(o.cadence ? cadenceGap(s.cadence, item.calls, o.days) : o.days);
   if (md) set['Meeting Date'] = md;
   const note = o.label + (md ? ' for ' + ddmm(md) : '');
   const r = await api('update', {
@@ -433,17 +433,40 @@ async function lookupKeys(keys) {
 const better = (a, b) => (a[0] === 'Pipeline') !== (b[0] === 'Pipeline') ? a[0] === 'Pipeline' : (+a[1] || 0) > (+b[1] || 0);
 const countRows = map => new Set(Object.values(map).map(v => v[0] + ':' + v[1])).size;
 
+// Everyone logged at one company, for multi-threading. index.team = {company or domain key: [[sheet, row, owner,
+// stage, person]]}, kept only for keys with two rows or more (most companies have one row; the map already has it).
+const TEAM_KEY = /^[cd]:/, TEAM_MAX = 15;
+const rowOf = v => v[0] + ':' + v[1];
+const member = v => [v[0], v[1], v[2], v[3], v[5]]; // index entry -> team entry
+function teamAdd(team, k, t) {
+  const list = team[k] || (team[k] = []);
+  if (list.length < TEAM_MAX && !list.some(x => rowOf(x) === rowOf(t))) list.push(t);
+}
+// Rows at the company these keys point to -> [{sheet, row, owner, stage, person}], newest first.
+async function teamFor(keys) {
+  const i = await getIndex();
+  if (!i || !keys) return [];
+  const out = new Map();
+  for (const k of keys.filter(x => TEAM_KEY.test(x))) {
+    const list = (i.team && i.team[k]) || (i.map[k] ? [member(i.map[k])] : []);
+    for (const t of list) if (!out.has(rowOf(t))) out.set(rowOf(t), { sheet: t[0], row: t[1], owner: t[2], stage: t[3], person: t[4] });
+  }
+  return [...out.values()].sort((a, b) => (+b.row || 0) - (+a.row || 0)).slice(0, TEAM_MAX);
+}
+
 async function refreshIndex() {
   const r = await api('index', {});
   if (!r.ok) return r;
   if (!Array.isArray(r.entries)) return { ok: false, error: 'The Tracker sent its index in an unexpected format.' };
-  const map = {};
+  const map = {}, all = {}, team = {};
   for (const e of r.entries) {
     if (!Array.isArray(e) || typeof e[0] !== 'string' || !e[0]) continue;
     const v = e.slice(1, 8), cur = map[e[0]];
     if (!cur || better(v, cur)) map[e[0]] = v;
+    if (TEAM_KEY.test(e[0])) teamAdd(all, e[0], member(v));
   }
-  const v = { at: Date.now(), map };
+  for (const [k, list] of Object.entries(all)) if (list.length > 1) team[k] = list;
+  const v = { at: Date.now(), map, team };
   await serial(async () => { idx = v; await local.set({ index: v }); });
   return { ok: true, count: countRows(map), keys: Object.keys(map).length, at: v.at };
 }
@@ -458,7 +481,15 @@ async function getIndexInfo({ refresh } = {}) {
 
 const addToIndex = (keys, entry) => keys.length && serial(async () => {
   const i = (await getIndex()) || { at: 0, map: {} };
-  for (const k of keys) if (!i.map[k] || better(entry, i.map[k])) i.map[k] = entry;
+  for (const k of keys) {
+    const cur = i.map[k];
+    if (TEAM_KEY.test(k) && cur && rowOf(cur) !== rowOf(entry)) {
+      i.team = i.team || {};
+      if (!i.team[k]) teamAdd(i.team, k, member(cur));
+      teamAdd(i.team, k, member(entry));
+    }
+    if (!cur || better(entry, cur)) i.map[k] = entry;
+  }
   idx = i;
   await local.set({ index: i });
 });

@@ -2,7 +2,7 @@
 
 The state of Prospector and what to do next. Update this file at the end of every working session.
 
-## State (15 Dec 2026, version 1.3.0)
+## State (15 Dec 2026, version 1.4.0)
 
 - **Works:** the full feature set in README.md. Logging, follow-ups and outcomes need the user's Apps Script
   deployed (Settings > Setup guide). Everything else works as soon as the extension is loaded.
@@ -39,23 +39,32 @@ The state of Prospector and what to do next. Update this file at the end of ever
    tools for unpacked extensions rely on the same call. Check: after the first push following the install, the
    "Prospector updated to X" notification should appear within about 20 minutes. If it does not, the updater still
    replaced the files (see ~/Prospector/update.log) and the reload arrow in `chrome://extensions` finishes the job.
-2. Real-world check of Gmail compose, LinkedIn capture and logging against the real sheet. Fix whatever differs
+2. Redeploy apps-script.gs once (Settings > Copy the script, paste, Deploy > Manage deployments > New version) so the
+   index sends every row of a company. Nothing else in 1.4.0 needs it.
+3. Real-world check of Gmail compose, LinkedIn capture and logging against the real sheet. Fix whatever differs
    from the fakes. LinkedIn: the parser is built on LinkedIn's known layout (location before "Contact info",
    "Current company:" label, Experience dates). It has not been run on a live profile. If a field stays empty
    on a real profile, save the page (⌘S, "Webpage, Complete") and add it as a test fixture.
-3. Detection misses a store on the first page loaded right after install. It happened in 3 of 5 background-suite
+4. Detection misses a store on the first page loaded right after install. It happened in 3 of 5 background-suite
    runs on 15 Dec (it was about 1 in 20 earlier). The popup recovers by reading the page's own resource list. The
    toolbar badge has no such fallback; adding one costs a script injection per page.
-4. Dates: Create Date and next-touch dates use the Mac's local date, while the due list uses the sheet's time zone.
+5. Dates: Create Date and next-touch dates use the Mac's local date, while the due list uses the sheet's time zone.
    Rows logged around midnight can differ by a day when the two zones differ.
-5. Yuma detection (`yuma.ai`) is unverified: Yuma may leave no trace on a store's own site.
-6. Chrome sometimes leaves ⌘⇧L unassigned. Set it at `chrome://extensions/shortcuts`.
-7. Treating the Call and Email/ Linkedin columns as touch counters is an inference from their number format.
+6. Yuma detection (`yuma.ai`) is unverified: Yuma may leave no trace on a store's own site.
+7. Chrome sometimes leaves ⌘⇧L unassigned. Set it at `chrome://extensions/shortcuts`.
+8. Treating the Call and Email/ Linkedin columns as touch counters is an inference from their number format.
    Confirm it with the sheet's owner.
-8. Fonts: Inter and Lora are used only when installed on the Mac. Bundling them (both SIL OFL) would make the look
+9. Fonts: Inter and Lora are used only when installed on the Mac. Bundling them (both SIL OFL) would make the look
    identical everywhere.
 
 ## Recent changes
+
+- 1.4.0: call cadence (Settings; No answer and Voicemail schedule the next call by it), "Also at this company" in the
+  draft (everyone logged at the company or domain, with owner and stage), Sierra and Decagon detection. Both
+  vendors were confirmed from DuckDuckGo Tracker Radar's crawl of real sites (Sierra on 110 sites, Decagon on 2;
+  Richpanel, already detected, on 231). Momos was left out: its only footprint there is survey analytics.
+  The full company list needs the updated apps-script.gs deployed (Settings > Copy the script, then Deploy > New
+  version); until then a refresh of the index keeps one row per company, plus rows logged from this Chrome.
 
 - 1.3.0: automatic updates. tools/mac-autoupdate.sh installs to ~/Prospector/extension and checks GitHub every
   15 minutes; Prospector reloads itself when the files on disk carry a new version and no Prospector page is open.
@@ -79,8 +88,8 @@ The state of Prospector and what to do next. Update this file at the end of ever
 
 ## Last full test run
 
-15 Dec 2026, version 1.3.0, `./test/run-all.sh`, one pass with no re-runs:
-unit shared pass · Apps Script 23/23 · background 70/70 · popup 85/85 · Gmail 53/53 · settings 29/29 · bulk 15/15 ·
-integration 24/24. The updater script was run against the public repository: install, no-op on the same version,
-update from a stale version (stale files removed), and an unreachable repository (exits quietly). Its launchd plist
-parses with Python's plistlib; launchd itself was not run (no Mac here).
+15 Dec 2026, version 1.4.0, `./test/run-all.sh`, one pass with no re-runs:
+unit shared pass · Apps Script 23/23 · background 72/72 · popup 86/86 · Gmail 53/53 · settings 29/29 · bulk 15/15 ·
+integration 24/24. The Mac updater was run against the public repository for 1.3.0: install, no-op on the same
+version, update 1.2.0 -> 1.3.0 from GitHub, unreachable repository (exits quietly), and the one-line installer.
+Its launchd plist parses with Python's plistlib; launchd itself was not run (no Mac here).

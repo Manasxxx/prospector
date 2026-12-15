@@ -78,7 +78,7 @@ function stubBg(scn) {
       case 'due': r = s.due || { ok: true, items: [], gid: 0, at: Date.now() }; break;
       case 'lookup': {
         const d = msg.draft || {}, hit = (s.lookup || []).find(([k, v]) => String(d[k] || '').trim().toLowerCase() === v);
-        r = { ok: true, match: hit ? hit[2] : null };
+        r = { ok: true, match: hit ? hit[2] : null, team: (hit && hit[3]) || [] };
         break;
       }
       case 'log': { const q = msg.force ? s.logForce : s.log; r = (Array.isArray(q) ? q.shift() : q) || { ok: false, error: 'No log stub.' }; break; }
@@ -423,7 +423,12 @@ async function part1(tabs) {
   await reset(configured(), { meta: { gid: 999, at: Date.now() }, draft: { ...STICKY, stage: 'New' } });
   p = await popup(tabs.shop, {
     context: { ...SHOP_CTX, match: { ...TRACKER_MATCH, why: 'same domain' } },
-    lookup: [['email', 'raj@coppercoffee.com', { sheet: 'Tracker', row: 555, owner: 'Manas', stage: 'New', person: 'Raj Patel', company: 'Copper Kettle Coffee', why: 'same email' }]]
+    lookup: [['email', 'raj@coppercoffee.com', { sheet: 'Tracker', row: 555, owner: 'Manas', stage: 'New', person: 'Raj Patel', company: 'Copper Kettle Coffee', why: 'same email' }, [
+      { sheet: 'Tracker', row: 600, owner: 'Alex', stage: 'In Progress', person: 'Mia Chen' },
+      { sheet: 'Tracker', row: 555, owner: 'Manas', stage: 'New', person: 'Raj Patel' },
+      { sheet: 'Pipeline', row: 7, owner: 'Dev', stage: 'Proposal', person: '' },
+      { sheet: 'Tracker', row: 590, owner: 'Manas', stage: 'Tried Contacting', person: 'Lee Ray' }
+    ]]]
   });
   await check('Tracker match banner: sheet, owner, stage, next touch, Open row', async () => {
     await untilText(p, '#siteMatch', /Already in Tracker, row 4821/);
@@ -436,6 +441,12 @@ async function part1(tabs) {
     await untilText(p, '#draftMatch', /Matches Tracker row 555/);
     assert.equal(await said(p, '#draftMatch'), 'Matches Tracker row 555 Raj Patel · Copper Kettle Coffee · Owner: you · New');
     assert.equal(await p.$eval('#draftMatch a', a => a.getAttribute('href')), await p.evaluate(() => rowUrl(999, 555)));
+  });
+  await check('others at the company are listed under the match, without the matched row', async () => {
+    await untilText(p, '#team', /^Also at this company:/);
+    assert.equal(await text(p, '#team'), 'Also at this company: Mia Chen (Alex, In Progress) · Row 7 (Pipeline, Dev, Proposal) · Lee Ray (you, Tried Contacting)');
+    await p.fill('#f-email', 'nobody@else.com');
+    await until(p, () => document.querySelector('#team').hidden);
   });
   await closeAll();
   await reset(configured(), {});

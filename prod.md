@@ -39,9 +39,13 @@ Targets 1 and 3 are design targets, not measured yet. Measure them in real use a
 - Duplicates are checked against the Tracker and the Pipeline (email, LinkedIn, email domain, website, company
   name). A duplicate is shown with its row, owner and stage; "Log anyway" is a deliberate second action.
 - A do-not-contact hit blocks the log until confirmed with "Log anyway". Quick-log refuses it outright.
+- When the company or its domain is already in the Tracker or the Pipeline, the draft lists the other people logged
+  there with owner and stage, so a second contact is a choice, not an accident.
 
 **R4. Follow-ups.** The popup lists the user's rows due today or overdue, oldest first.
 - One click records the outcome: it sets the stage and next touch date, counts the touch and adds a dated note.
+- With a call cadence set (e.g. 1, 2, 4, 7 business days from the first call), No answer and Voicemail schedule the
+  next call from the row's Call counter; after the last step the last gap repeats. Empty: 2 business days.
 - Only rows owned by the user can be updated.
 - An optional daily reminder notification at a chosen time.
 

@@ -493,6 +493,7 @@ function applyOffer() {
   undoable('Draft replaced.', prev);
 }
 function renderDraftMatch() {
+  renderTeam();
   const m = S.draftMatch, el = $('#draftMatch');
   if (!m || sameRow(m, S.siteMatch)) { show(el, null); return; }
   const t = isTracker(m);
@@ -531,7 +532,18 @@ async function lookupNow() {
   const r = await ask({ type: 'lookup', draft: d }, 10000);
   if (seq !== lookupSeq) return;
   S.draftMatch = failed(r) ? null : normMatch(r.match);
+  S.team = failed(r) || !Array.isArray(r.team) ? [] : r.team;
   renderDraftMatch();
+}
+// Others already logged at this company (multi-threading): name, owner, stage. The matched row itself is left out.
+function renderTeam() {
+  const el = $('#team');
+  const list = (S.team || []).filter(t => !sameRow(t, S.draftMatch) && !sameRow(t, S.siteMatch) && !(isTracker(t) && String(t.person || '').trim().toLowerCase() === String(S.draft.person || '').trim().toLowerCase() && t.person));
+  if (!list.length) { el.hidden = true; el.textContent = ''; return; }
+  const who = t => (t.person || 'Row ' + t.row) + ' (' + [isTracker(t) ? (sameOwner(t.owner) ? 'you' : t.owner) : 'Pipeline' + (t.owner ? ', ' + t.owner : ''), t.stage].filter(Boolean).join(', ') + ')';
+  el.textContent = 'Also at this company: ' + list.slice(0, 6).map(who).join(' · ') + (list.length > 6 ? ' and ' + (list.length - 6) + ' more' : '');
+  el.title = list.map(who).join('\n');
+  el.hidden = false;
 }
 
 /* ---------------- Result area, copy, clear ---------------- */
@@ -744,8 +756,9 @@ function rerenderItem(it, focusSel) {
   updateDueCount();
   if (focusSel) { const f = fresh.querySelector(focusSel); if (f) f.focus(); }
 }
-function outcomeTitle(o) {
-  const days = o.days == null ? 'clears the next touch date' : 'next touch in ' + plural(o.days, 'business day', 'business days');
+function outcomeTitle(o, it) {
+  const n = o.cadence ? cadenceGap(S.settings.cadence, it && it.calls, o.days) : o.days;
+  const days = o.days == null ? 'clears the next touch date' : 'next touch in ' + plural(n, 'business day', 'business days');
   return [o.stage ? 'Stage: ' + o.stage : 'Stage unchanged', days, o.inc ? '+1 ' + (o.inc === 'Call' ? 'call' : 'email/LinkedIn touch') : ''].filter(Boolean).join(' · ');
 }
 function dueItem(it) {
@@ -776,7 +789,7 @@ function dueItem(it) {
     h('div', { class: 'due-l2' }, info, date, outBtn));
   if (st.open && !st.askDate) {
     el.append(h('div', { class: 'outcomes', role: 'group', 'aria-label': 'Outcome for ' + name },
-      OUTCOMES.map(o => h('button', { type: 'button', class: 'btn sm', title: outcomeTitle(o), dataset: { outcome: o.id, fkey: key + '|o-' + o.id }, disabled: st.pending ? true : null,
+      OUTCOMES.map(o => h('button', { type: 'button', class: 'btn sm', title: outcomeTitle(o, it), dataset: { outcome: o.id, fkey: key + '|o-' + o.id }, disabled: st.pending ? true : null,
         onclick: () => (o.id === 'booked' ? (st.askDate = true, rerenderItem(it, 'input[type=date]')) : sendOutcome(it, o, '')) }, o.label))));
   }
   if (st.open && st.askDate) {

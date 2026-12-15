@@ -536,6 +536,27 @@ function startHelper() {
       eq((await send({ type: 'dnc', value: 'jayg@dncbrand2.test' })).list.length, 2, 'no duplicates');
       eq((await send({ type: 'dnc', value: '  ' })).ok, false, 'empty value');
     });
+    await check('lookup team: everyone logged at the company, newest first; kept after an index refresh', async () => {
+      const co = 'Team Co ' + rnd, mail = n => n + '@teamco' + rnd + '.test';
+      const a1 = await send({ type: 'log', draft: { company: co, person: 'Ana One', email: mail('ana') }, quiet: true });
+      const a2 = await send({ type: 'log', draft: { company: co, person: 'Ben Two', email: mail('ben') }, quiet: true, force: true });
+      eq([a1.status, a2.status], ['added', 'added'], 'logged');
+      const people = async () => (await send({ type: 'lookup', draft: { company: co } })).team.map(t => t.person);
+      eq(await people(), ['Ben Two', 'Ana One'], 'after logging');
+      eq((await send({ type: 'index', refresh: true })).ok, true, 'index refresh');
+      eq(await people(), ['Ben Two', 'Ana One'], 'after an index refresh');
+      eq((await send({ type: 'lookup', draft: { company: 'Nobody Here ' + rnd } })).team, [], 'unknown company');
+    });
+    await check('cadence: No answer / Voicemail follow the call cadence; empty = 2 business days', async () => {
+      await h.storage('sync', { cadence: '1, 2, 4, 7' });
+      await posts();
+      await send({ type: 'update', item: { ...dueItem, calls: 1 }, outcome: 'noanswer' });   // third call: day 4, 2 days after day 2
+      await send({ type: 'update', item: { ...dueItem, calls: 9 }, outcome: 'voicemail' });  // past the end: last gap, 3 days
+      await send({ type: 'update', item: { ...dueItem, calls: 1 }, outcome: 'connected' });  // not a cadence outcome: 3 days
+      const next = (await posts()).filter(p => p.action === 'update').map(p => p.set['Next Touch Date']);
+      eq(next, [S.addBusinessDays(2), S.addBusinessDays(3), S.addBusinessDays(3)], 'next touch dates');
+      await h.storage('sync', { cadence: '' });
+    });
     await check('stats: {date, logged, calls} for today; reset when the date changes', async () => {
       const r = await send({ type: 'stats' });
       const st = await stats();

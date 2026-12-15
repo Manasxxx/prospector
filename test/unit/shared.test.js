@@ -96,4 +96,13 @@ a.equal(S.statsReport(wk, new Date(2026, 11, 16, 20)),
   'Week so far (from Mon 14 Dec): 16 dials to 5 people, 3 connects (19% of dials), 1 meeting booked, 3 email/LinkedIn touches, 4 new leads logged.');
 a.equal(S.statsReport(null, new Date(2026, 11, 16)).split('\n')[0], 'Wed 16 Dec: 0 dials, 0 connects, 0 meetings booked, 0 email/LinkedIn touches, 0 new leads logged.');
 a.match(S.statsReport(wk, new Date(2026, 11, 20)), /^Sun 20 Dec: 0 dials,[^\n]*\nWeek so far \(from Mon 14 Dec\): 16 dials to 5 people/, 'Sunday still belongs to the week from Monday');
+// Call cadence and the newer helpdesks.
+a.deepEqual([S.parseCadence('1, 2, 4, 7'), S.parseCadence('7 4;2,1,1'), S.parseCadence(''), S.parseCadence('3'), S.parseCadence('1, two'), S.parseCadence('0, 2')], [[1, 2, 4, 7], [1, 2, 4, 7], null, null, null, null]);
+a.deepEqual([0, 1, 2, 3, 9].map(n => S.cadenceGap('1, 2, 4, 7', n, 5)), [1, 2, 3, 3, 3], 'gap after the 1st..4th call, then the last gap repeats');
+a.deepEqual([S.cadenceGap('', 2, 5), S.cadenceGap('oops', 0, 2), S.cadenceGap('1,3', undefined, 9)], [5, 2, 2]);
+a.equal(S.vendorFor('https://sierra.chat/web-sdk/0.1/embed-chat-launcher.js').name, 'Sierra');
+a.equal(S.vendorFor('https://eu.sierra.chat/-/api/events').name, 'Sierra');
+a.equal(S.vendorFor('https://decagon.ai/_next/static/chunks/a.js').name, 'Decagon');
+a.equal(S.vendorFor('https://cdn.richpanel.com/js/richpanel-root.js').name, 'Richpanel');
+a.deepEqual(S.detectHtml('<script src="https://sierra.chat/agent/x/embed"></script>').h, ['Sierra']);
 console.log('shared.test.js: all assertions passed');

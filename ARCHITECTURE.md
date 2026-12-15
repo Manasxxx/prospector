@@ -39,7 +39,8 @@ Helpers: `freshDraft`, `toRow(draft, settings, date)`, `mergeCtx(draft, ctx) -> 
 `liProfile({person, headline, card[], exp[], cur, desc}) -> {headline, designation, company, city}`, `parseTemplates`, `fillVars`,
 `placeholdersIn`, `firstName(name, email)`, `dncHit(list, addr)`, `normDnc(v)`,
 `STAT_KEYS`, `rollStats(stats, day) -> today's record with past days in days`, `personKey(item)`, `statsReport(stats, now) -> text`.
-Each OUTCOMES entry has `counts`: the STAT_KEYS it adds 1 to.
+Each OUTCOMES entry has `counts`: the STAT_KEYS it adds 1 to; `cadence: true` (No answer, Voicemail) takes its next touch
+from the cadence setting: `parseCadence(text) -> [days] or null`, `cadenceGap(text, callsBefore, fallback) -> business days`.
 
 ## Tracker tab (your Tracker spreadsheet > Tracker), header row 1
 `Source | Sub source | Lead Type | SDR Owner | AE (if any) | Company name | Person name | Designation | Size of the customer |
@@ -55,9 +56,10 @@ Columns are located by header NAME, never by letter.
 (all strings; `next` = YYYY-MM-DD). `sticky` = {source, subsource, leadType} remembered after a successful log.
 
 ## Storage
-- sync: the `DEFAULTS` keys (trackerUrl, pipelineUrl, pipelineTab, endpoint, token, owner, me, link, remind, remindAt, callHours, autoscan, dnc[], notes, templates).
+- sync: the `DEFAULTS` keys (trackerUrl, pipelineUrl, pipelineTab, endpoint, token, owner, me, link, remind, remindAt, callHours, cadence, autoscan, dnc[], notes, templates).
 - local: `draft`, `sticky`, `meta {lists, gid, at}`, `due {items, gid, at}`, `people {email: [first, company]}`,
-  `index {at, map: {key: [sheet, row, owner, stage, next, person, company]}}`,
+  `index {at, map: {key: [sheet, row, owner, stage, next, person, company]}, team: {c:/d: key: [[sheet, row, owner, stage, person]]}}`
+  (team only for keys with two rows or more),
   `stats {date, logged, calls, connects, booked, touches, people[], days: {YYYY-MM-DD: same without date/days}}`
   (people = personKey of each prospect dialled that day; the last 35 days are kept).
 - session: `sites {host: {p, k, h[]}}` (detection), `x:<host>` (enrich cache).
@@ -71,7 +73,7 @@ Columns are located by header NAME, never by letter.
 | meta | `{refresh}` | `{ok, lists, gid}` (cached 24 h) |
 | due | `{refresh}` | `{ok, items, gid, at}` (cached; refresh calls the backend) |
 | update | `{item, outcome, meetingDate}` | backend `update` response; `outcome` = OUTCOMES id; bg computes set/inc/note |
-| lookup | `{draft}` | `{match}` from the local index via keysFor |
+| lookup | `{draft}` | `{match, team}` from the local index via keysFor; `team` = `[{sheet, row, owner, stage, person}]` at the draft's company/domain, newest first, max 15 |
 | index | `{refresh}` | `{ok, count, at}` |
 | dnc | `{value}` | `{ok, list}` (adds normDnc(value) to sync dnc) |
 | stats | `{}` | `{date, logged, calls}` |
@@ -91,7 +93,8 @@ POST JSON `{token, action, ...}` to the /exec URL; response JSON. Wrong token ->
   `{ok, row, stage, next, calls, emails}`. Re-finds the row if row numbers moved (by key, among owner's rows); refuses rows whose
   SDR Owner != owner; only those three headers may be set ('' clears a date); inc in {'Call','Email/ Linkedin'} adds 1;
   note is appended to Comments as `DD/MM/YYYY: note` joined with ' | '.
-- `index {}` -> `{ok, at, entries: [[key, sheet, row, owner, stage, next, person, company]]}` for Tracker (all owners) and
+- `index {}` -> `{ok, at, entries: [[key, sheet, row, owner, stage, next, person, company]]}`: first one entry per key per sheet
+  (bottom-most row), then up to 14 more per company/domain key for its other rows. For Tracker (all owners) and
   Pipeline (owner = Sales AE, stage = Deal Stage, email = Work Email, site = Domains). Keys exactly as shared.js keysFor.
 
 ## Self-update (bg.js + tools/mac-autoupdate.sh)
