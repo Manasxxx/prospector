@@ -23,12 +23,13 @@ account. Anyone can install it, connect their own sheet through their own Apps S
 ## What it does today
 Fit check and toolbar badge, contact finder, LinkedIn capture, one-click logging with a duplicate check against
 the Tracker and a pipeline sheet, Gmail compose templates, a do-not-contact guard, today's follow-ups with outcome
-buttons, the prospect's local time and calling window, notes per competitor, a bulk fit check and daily counters.
+buttons, the prospect's local time and calling window, notes per competitor, a bulk fit check, daily numbers with a
+copyable report, and automatic updates on a Mac.
 
 ## Where it could go
 These are ideas, not commitments:
 1. Detection of revenue-size signals (catalogue size, apps installed) to pre-fill "Size of the customer".
-2. A weekly summary of touches and outcomes, computed from the sheet.
+2. Weekly numbers computed from the sheet as well, so calls logged by hand count too.
 3. Sequences: multi-step follow-up plans written back to Next Touch Date.
 4. More helpdesks and platforms in the vendor table, contributed as one-line entries.
-5. A packaged release in the Chrome Web Store.
+5. A packaged release in the Chrome Web Store (automatic updates for people without the Mac updater).

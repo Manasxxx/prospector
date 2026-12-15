@@ -21,7 +21,8 @@
   /* Header, setup banner, view tabs */
   .top { flex: none; padding: 9px 10px 9px 14px; gap: 8px; }
   .top h1 { flex: none; }
-  #stats { text-align: right; font-variant-numeric: tabular-nums; }
+  #stats { text-align: right; font-family: inherit; font-variant-numeric: tabular-nums; background: none; border: 0; padding: 2px 4px; border-radius: var(--r-s); cursor: pointer; }
+  #stats:hover { color: var(--fg); }
   .setup { flex: none; margin: 0 14px 8px; }
   .tabs { flex: none; display: flex; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--line); }
   .tabs [role=tab] { display: inline-flex; align-items: center; gap: 6px; margin-bottom: -1px; padding: 6px 6px 8px;
@@ -135,7 +136,7 @@
 <body>
   <header class="top row">
     <h1>Prospector</h1>
-    <span id="stats" class="xs muted grow ellipsis" title="Today"></span>
+    <button id="stats" class="xs muted grow ellipsis" type="button" title="Copy today's and this week's numbers"></button>
     <button id="settings" class="icon-btn" type="button" title="Settings" aria-label="Settings" data-icon="gear"></button>
   </header>
 

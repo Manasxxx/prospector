@@ -23,7 +23,7 @@ chrome.tabs.onUpdated.addListener(onTabUpdated);
 chrome.tabs.onRemoved.addListener(tabId => { tabHosts.delete(tabId); });
 chrome.tabs.onReplaced.addListener((added, removed) => { tabHosts.delete(removed); badgeSoon(added); });
 chrome.runtime.onMessage.addListener(onMessage);
-chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create('index', { periodInMinutes: 360 }); scheduleDue(); warmUp(); });
+chrome.runtime.onInstalled.addListener(onInstalled);
 chrome.runtime.onStartup.addListener(() => { scheduleDue(); warmUp(); });
 chrome.alarms.onAlarm.addListener(onAlarm);
 chrome.notifications.onClicked.addListener(onNotificationClick);
@@ -379,7 +379,7 @@ async function updateRow({ item, outcome, meetingDate } = {}) {
     items: c.items.flatMap(it => String(it.row) !== String(item.row) ? [it] : drop ? [] :
       [{ ...it, stage, next, ...(r.calls != null && { calls: r.calls }), ...(r.emails != null && { emails: r.emails }) }])
   } : undefined);
-  if (o.inc === 'Call') await bump('calls');
+  if (o.counts && o.counts.length) await bump(o.counts, o.counts.includes('calls') ? personKey(item) : '');
   return r;
 }
 
@@ -475,15 +475,17 @@ function mergePeople(rows) {
   return mutate('people', cur => ({ ...(cur && typeof cur === 'object' ? cur : {}), ...add }));
 }
 
-const bump = key => mutate('stats', c => {
-  const s = c && c.date === today() ? { ...c } : { date: today(), logged: 0, calls: 0 };
-  s[key] = (+s[key] || 0) + 1;
+// keys: STAT_KEYS to +1. who: personKey of a dialled prospect, counted once a day.
+const bump = (keys, who) => mutate('stats', c => {
+  const s = rollStats(c);
+  for (const k of [].concat(keys)) s[k] += 1;
+  if (who && !s.people.includes(who)) s.people.push(who);
   return s;
 });
 
 async function getStats() {
-  const { stats: c } = await local.get('stats');
-  return c && c.date === today() ? { date: c.date, logged: +c.logged || 0, calls: +c.calls || 0 } : { date: today(), logged: 0, calls: 0 };
+  const s = rollStats((await local.get('stats')).stats);
+  return { date: s.date, logged: s.logged, calls: s.calls };
 }
 
 async function addDnc({ value } = {}) {
@@ -542,16 +544,43 @@ async function scheduleDue(from) {
   return chrome.alarms.create('due', { when: nextAt(s.remindAt, from) });
 }
 
+function onInstalled(d) {
+  chrome.alarms.create('index', { periodInMinutes: 360 });
+  chrome.alarms.create('files', { periodInMinutes: 5 });
+  scheduleDue();
+  warmUp();
+  const v = chrome.runtime.getManifest().version;
+  if (d && d.reason === 'update' && d.previousVersion && d.previousVersion !== v) {
+    notify('updated', 'Prospector updated to ' + v, 'Reload open Gmail tabs to use the new version there.');
+  }
+}
+
+/* ---------------- Self-update ---------------- */
+// An unpacked extension runs the files on disk, and tools/mac-autoupdate.sh replaces them with each new release.
+// When the manifest on disk names another version, reload, but only while no popup or Prospector tab is open,
+// so nothing the user is doing gets cut off. Returns true when it reloads.
+async function checkFiles() {
+  let v = '';
+  try { v = str((await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()).version); } catch { return false; }
+  if (!v || v === chrome.runtime.getManifest().version) return false;
+  const open = await chrome.runtime.getContexts({ contextTypes: ['POPUP', 'TAB'] }).catch(() => null);
+  if (!open || open.length) return false;
+  chrome.runtime.reload();
+  return true;
+}
+
 async function ensureAlarms() {
   try {
-    const [d, i, s] = await Promise.all([chrome.alarms.get('due'), chrome.alarms.get('index'), settings()]);
+    const [d, i, f, s] = await Promise.all([chrome.alarms.get('due'), chrome.alarms.get('index'), chrome.alarms.get('files'), settings()]);
     if (!i) chrome.alarms.create('index', { periodInMinutes: 360 });
+    if (!f) chrome.alarms.create('files', { periodInMinutes: 5 });
     if (s.remind && !d) scheduleDue();
     if (!s.remind && d) chrome.alarms.clear('due');
   } catch { /* retried on the next start */ }
 }
 
 async function onAlarm(alarm) {
+  if (alarm.name === 'files') { await checkFiles(); return; }
   const s = await settings();
   if (alarm.name === 'index') { if (str(s.endpoint)) await refreshIndex(); return; }
   if (alarm.name !== 'due') return;

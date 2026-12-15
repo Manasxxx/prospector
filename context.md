@@ -17,6 +17,8 @@ Read this first, then ARCHITECTURE.md for the contracts and handoff.md for the c
 - **Owner**: the user's name in the SDR Owner column. Follow-ups and outcome updates touch only the owner's rows.
 - **Stage / Next Touch Date**: Lead Stage and the date of the next follow-up. Closed stages leave the due list.
 - **Touch counters**: the Call and Email/ Linkedin columns, each +1 per recorded touch.
+- **Daily numbers**: dials, people dialled, connects, meetings booked, touches and new leads per day, from the
+  outcome buttons. A connect is an answered call.
 - **Fit**: a store platform was detected (Shopify ranks first). The helpdesk is the competitor context.
 - **DNC**: the do-not-contact list of emails and domains. It wins over everything else.
 
@@ -30,6 +32,12 @@ Read this first, then ARCHITECTURE.md for the contracts and handoff.md for the c
 - **No personal data in this repository.** Sheet links, the owner's name, templates, notes and the token live in
   Chrome settings (import/export in Settings) and in the user's deployed copy of the script.
 - **Plain JS, no build step.** Anyone can read it, load it unpacked and change it.
+- **Updates through the folder, not the Web Store.** The Web Store needs a developer account and a review for
+  every release. Instead a launchd job on the Mac replaces the unpacked folder, and the extension reloads itself.
+  The folder lives in ~/Prospector because macOS asks for permission before background jobs touch Desktop,
+  Documents or Downloads, and its path must stay fixed because Chrome derives an unpacked extension's ID from it.
+- **Daily numbers live in Chrome.** Counting in the sheet would mean an extra column or tab, and Prospector writes
+  only to the Tracker's own columns. The cost: numbers are per Chrome profile and miss calls logged by hand.
 - **LinkedIn from visible text.** The profile parser reads lines of text ("· Contact info", "Jan 2023 - Present",
   "Current company: X") instead of class names, which LinkedIn renames. No extra requests to LinkedIn.
 

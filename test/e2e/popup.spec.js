@@ -152,6 +152,11 @@ async function part1(tabs) {
   await reset(configured(), { sticky: STICKY, stats: { date: TODAY, logged: 3, calls: 12 } });
   let p = await popup(tabs.shop, { context: SHOP_CTX, enrich: SHOP_ENRICH, delay: { enrich: 900 }, stats: { date: TODAY, logged: 3, calls: 12 } });
   await check('header shows today counters from stats', () => untilText(p, '#stats', /^3 logged · 12 calls$/));
+  await check('clicking the counters copies today and the week so far', async () => {
+    await p.click('#stats');
+    await untilText(p, '#result', /Numbers copied/);
+    assert.match(await clip(p), /^\w{3} \d{1,2} \w{3}: 12 dials, 0 connects \(0% of dials\), 0 meetings booked, 0 email\/LinkedIn touches, 3 new leads logged\.\nWeek so far \(from /);
+  });
   await check('context requested for the ?tab id', async () => assert.deepEqual(await sent(p, 'context'), [{ type: 'context', tabId: tabs.shop }]));
   await check('site card: host and Shopify fit pill', async () => {
     assert.equal(await text(p, '#host'), 'acmesocks.com');

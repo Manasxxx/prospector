@@ -76,4 +76,24 @@ const m5 = S.mergeCtx({ company: 'Acme' }, { page: { kind: 'linkedin', person: '
 a.deepEqual([m5.d.company, m5.d.city], ['Acme', 'Austin, Texas'], 'site company stays, empty city fills');
 const m6 = S.mergeCtx(m5.d, { page: { kind: 'linkedin', person: 'Di', company: 'Zeta', linkedin: 'https://www.linkedin.com/in/di/' } });
 a.deepEqual([m6.offer.d.person, m6.offer.d.company, m6.offer.d.city], ['Di', 'Zeta', 'Austin, Texas'], 'switching profile brings its company');
+// Daily numbers: roll-over, 35-day cap, the 1.2.0 shape, person keys, the copyable report.
+const r0 = S.rollStats(null, '2026-12-15');
+a.deepEqual([r0.date, r0.calls, r0.people, r0.days], ['2026-12-15', 0, [], {}]);
+const r1 = S.rollStats({ date: '2026-12-14', logged: 2, calls: 5, people: ['a', 'b'], days: { '2026-12-11': { calls: 3 }, bad: { calls: 1 } } }, '2026-12-15');
+a.deepEqual([r1.calls, r1.days['2026-12-14'].calls, r1.days['2026-12-14'].people, Object.keys(r1.days).sort()], [0, 5, ['a', 'b'], ['2026-12-11', '2026-12-14']]);
+const many = { date: '2026-12-15', days: {} };
+for (let i = 1; i <= 40; i++) many.days[S.today(new Date(2026, 9, i))] = { calls: i };
+const r2 = S.rollStats(many, '2026-12-15');
+a.deepEqual([Object.keys(r2.days).length, Object.keys(r2.days).sort()[0]], [35, '2026-10-06'], 'keeps the last 35 days');
+const r3 = S.rollStats({ date: '2026-12-15', logged: 3, calls: 12 }, '2026-12-15');
+a.deepEqual([r3.logged, r3.calls, r3.connects, r3.people], [3, 12, 0, []], 'the 1.2.0 shape still counts');
+a.deepEqual([S.personKey({ email: ' Jo@X.com ' }), S.personKey({ linkedin: 'https://www.linkedin.com/in/Jo-B/' }), S.personKey({ company: 'Acme', person: 'Jo' }), S.personKey({})], ['jo@x.com', 'jo-b', 'acme|jo', '']);
+a.deepEqual(S.OUTCOMES.map(o => o.counts.join('+')), ['calls', 'calls', 'calls+connects', 'calls+connects+booked', 'calls+connects', 'touches', '']);
+const wk = { date: '2026-12-16', calls: 10, connects: 2, booked: 1, touches: 3, logged: 4, people: ['a', 'b', 'c'],
+  days: { '2026-12-15': { calls: 5, connects: 1, people: ['a', 'd'] }, '2026-12-14': { calls: 1, people: ['e'] }, '2026-12-13': { calls: 50, people: ['z'] } } };
+a.equal(S.statsReport(wk, new Date(2026, 11, 16, 20)),
+  'Wed 16 Dec: 10 dials to 3 people, 2 connects (20% of dials), 1 meeting booked, 3 email/LinkedIn touches, 4 new leads logged.\n' +
+  'Week so far (from Mon 14 Dec): 16 dials to 5 people, 3 connects (19% of dials), 1 meeting booked, 3 email/LinkedIn touches, 4 new leads logged.');
+a.equal(S.statsReport(null, new Date(2026, 11, 16)).split('\n')[0], 'Wed 16 Dec: 0 dials, 0 connects, 0 meetings booked, 0 email/LinkedIn touches, 0 new leads logged.');
+a.match(S.statsReport(wk, new Date(2026, 11, 20)), /^Sun 20 Dec: 0 dials,[^\n]*\nWeek so far \(from Mon 14 Dec\): 16 dials to 5 people/, 'Sunday still belongs to the week from Monday');
 console.log('shared.test.js: all assertions passed');

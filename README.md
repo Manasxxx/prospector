@@ -22,7 +22,9 @@ account, and to the sites you check.
 - **Follow-ups.** Today's due rows with one-click outcomes: no answer, voicemail, connected, booked, not interested,
   emailed, snooze.
 - The prospect's local time and calling window, notes per competitor helpdesk, a bulk fit check for a list of
-  domains, daily counters and a daily reminder.
+  domains and a daily reminder.
+- **Daily numbers.** Dials, people dialled, connects, meetings booked, email/LinkedIn touches and new leads, counted
+  from the outcome buttons. Click the counters in the popup's header to copy today and the week so far.
 
 ## Install
 
@@ -31,6 +33,18 @@ account, and to the sites you check.
 3. Open Prospector's settings and follow the **Setup guide** (about 3 minutes).
 
 After pulling a new version, click the reload arrow on Prospector in `chrome://extensions` and reload Gmail.
+
+### Automatic updates on a Mac
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Manasxxx/prospector/main/tools/mac-autoupdate.sh | bash -s install
+```
+
+This downloads Prospector to `~/Prospector/extension` and checks GitHub every 15 minutes. Load that folder once
+with **Load unpacked**. When a new version lands, Prospector reloads itself as soon as no Prospector popup or page
+is open; reload Gmail afterwards. `bash ~/Prospector/extension/tools/mac-autoupdate.sh remove` stops the checks.
+A new folder means a new extension ID, so Chrome treats it as a new extension: import your settings file and
+paste the token again once.
 
 ## Connect your sheet
 
@@ -66,7 +80,8 @@ Use Ctrl instead of ⌘ on Windows and Linux. Change them at `chrome://extension
 
 ## Development
 
-Plain JavaScript, no dependencies, no build step. `./test/run-all.sh` runs the unit tests, the end-to-end tests
+Plain JavaScript, no dependencies, no build step. Every release raises `version` in manifest.json: automatic
+updates compare that number. `./test/run-all.sh` runs the unit tests, the end-to-end tests
 (Playwright with Chromium) and an integration test that runs the real Apps Script against in-memory sheets.
 [ARCHITECTURE.md](ARCHITECTURE.md) describes the files, storage, messages and the backend API.
 
@@ -76,6 +91,8 @@ Plain JavaScript, no dependencies, no build step. `./test/run-all.sh` runs the u
 - The do-not-contact list holds about 300 entries (Chrome sync allows 8 KB per setting).
 - Values outside your sheet's dropdowns are refused.
 - The Call and Email/ Linkedin columns are treated as touch counters.
+- Daily numbers count only outcomes recorded in Prospector, on this Chrome profile. Calls logged straight into the
+  sheet are not in them.
 
 ## License
 

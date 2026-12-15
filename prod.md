@@ -49,11 +49,22 @@ Targets 1 and 3 are design targets, not measured yet. Measure them in real use a
 - Fills {first}, {company}, {me}, {link} and the subject, selects any unfilled placeholder and warns about it.
 - Warns when a recipient is on the do-not-contact list. Never sends, never saves a draft by itself.
 
-**R6. Context.** The prospect's local time and whether it is inside the calling window; daily counters of rows
-logged and calls made; a bulk fit check for a pasted list of domains; copy summary.
+**R6. Context.** The prospect's local time and whether it is inside the calling window; a bulk fit check for a
+pasted list of domains; copy summary.
+
+**R6a. Daily numbers.** Input metrics for a daily or weekly report.
+- Counted per outcome button: dials, distinct people dialled, connects (answered calls), meetings booked,
+  email/LinkedIn touches; and new leads logged. Kept for 35 days on this Chrome profile.
+- One click copies "today" and "week so far (from Monday)" as plain sentences with the connect rate.
+- Counts only what was recorded in Prospector; it never claims to be the sheet's total.
 
 **R7. Setup.** A new user is working in four steps: paste the sheet link, copy the pre-filled script, deploy it,
 paste its URL. "Test connection" says exactly what is wrong when something is.
+
+**R8. Updates.** A new version pushed to the repository reaches the user's Chrome without manual steps.
+- The Mac updater checks every 15 minutes and replaces the extension folder in one step.
+- The extension reloads itself only when no Prospector popup or page is open, and says which version is running.
+- A release is a raised `version` in manifest.json and a green `./test/run-all.sh`.
 
 ## Constraints
 - Chrome 116+, Manifest V3, plain JavaScript, no dependencies, no build step.
@@ -72,3 +83,5 @@ paste its URL. "Test connection" says exactly what is wrong when something is.
 1. Are the Call and Email/ Linkedin columns touch counters? Prospector assumes so from their number format.
 2. Should the City column hold the city alone or the full location? Prospector writes LinkedIn's location without
    "United States", because the prospect clock needs the state or country.
+3. Is a "connect" any answered call (Connected, Meeting booked, Not interested), as Prospector counts it, or only
+   a conversation that went somewhere? Confirm with whoever reads the report.

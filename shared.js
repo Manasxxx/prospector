@@ -77,7 +77,7 @@ const getSettings = () => chrome.storage.sync.get(DEFAULTS).then(s => { TRACKER_
 // Example dropdown values, used only until the Apps Script ("meta") returns your sheet's live values.
 const FALLBACK_LISTS = {
   'Source': ['Webinar', 'Organic', 'Events', 'Referral', 'Newsletters', 'Ads', 'Churned', 'Upwork', 'ABM', 'Sheett', 'instantly'],
-  'Sub source': ['Calls', 'Linkedin', 'Upwork', 'Appstore Research', 'Webinar', 'Webinar - 19 Nov', 'Physical Event', 'Userinterviews', 'Supportdriven', 'Website', 'Website demo form', 'Marketing Campaigns', 'SupportHire', 'Customer Referral', 'Partner / Channel Referral', 'EXN', 'Grow', 'DTConnect', 'Storm King', 'Demo form filled', 'Upsell', 'Email', 'Dinners', 'DTCMVP', 'RB2B', 'Webinar - 8 Oct', 'UK Calls', 'Webinar - 20 Oct', 'Webinar 3', 'Meta', 'Instantly', 'Avani Dinner', 'Amplify', 'eTail Boston', 'GrowNY', 'SLC - IC Summit', 'NYC - Health and Beauty', 'Webinar - 8 Dec'],
+  'Sub source': ['Calls', 'Linkedin', 'Email', 'Website', 'Website demo form', 'Demo form filled', 'Webinar', 'Physical Event', 'Dinners', 'Customer Referral', 'Partner / Channel Referral', 'Appstore Research', 'Marketing Campaigns', 'Upsell', 'Meta'],
   'Lead Type': ['MQL', 'SQL', 'Opp', 'Not sure', 'Irrelevant'],
   'SDR Owner': ['Manas', 'Alex'],
   'Size of the customer': ['<$5 million', '$5 million - $10 million', '$10 million - $50 million', '$50 million - $500 million', '$500 million+', 'Unable to determine', 'ICP', 'Non ICP'],
@@ -140,14 +140,15 @@ const summaryLine = d => [
 
 /* ---------------- Call / touch outcomes ---------------- */
 // days: business days until the next touch; null clears Next Touch Date. inc: Tracker counter column to +1.
+// counts: daily numbers to +1 (STAT_KEYS). A connect is any call where the prospect answered.
 const OUTCOMES = [
-  { id: 'noanswer', label: 'No answer', stage: 'Tried Contacting', days: 2, inc: 'Call' },
-  { id: 'voicemail', label: 'Voicemail', stage: 'Tried Contacting', days: 2, inc: 'Call' },
-  { id: 'connected', label: 'Connected', stage: 'In Progress', days: 3, inc: 'Call' },
-  { id: 'booked', label: 'Meeting booked', stage: 'Meeting Booked', days: null, inc: 'Call' },
-  { id: 'notint', label: 'Not interested', stage: 'Not Interested', days: null, inc: 'Call' },
-  { id: 'emailed', label: 'Emailed', stage: null, days: 3, inc: 'Email/ Linkedin' },
-  { id: 'snooze', label: 'Snooze 1 day', stage: null, days: 1, inc: null }
+  { id: 'noanswer', label: 'No answer', stage: 'Tried Contacting', days: 2, inc: 'Call', counts: ['calls'] },
+  { id: 'voicemail', label: 'Voicemail', stage: 'Tried Contacting', days: 2, inc: 'Call', counts: ['calls'] },
+  { id: 'connected', label: 'Connected', stage: 'In Progress', days: 3, inc: 'Call', counts: ['calls', 'connects'] },
+  { id: 'booked', label: 'Meeting booked', stage: 'Meeting Booked', days: null, inc: 'Call', counts: ['calls', 'connects', 'booked'] },
+  { id: 'notint', label: 'Not interested', stage: 'Not Interested', days: null, inc: 'Call', counts: ['calls', 'connects'] },
+  { id: 'emailed', label: 'Emailed', stage: null, days: 3, inc: 'Email/ Linkedin', counts: ['touches'] },
+  { id: 'snooze', label: 'Snooze 1 day', stage: null, days: 1, inc: null, counts: [] }
 ];
 const CLOSED_STAGES = ['Not Interested', 'Irrelevant', 'Won', 'Wrong Person'];
 
@@ -447,6 +448,54 @@ function firstName(name, email) {
   const w = lp.split(/[._-]/)[0].replace(/\d+/g, '');
   if (!ok(w) || /^(info|hello|hi|hey|contact|support|help|team|sales|admin|office|care|cs|service|orders|mail|customer|no|noreply)$/i.test(w)) return '';
   return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+}
+
+/* ---------------- Daily numbers ---------------- */
+// stats (chrome.storage.local) = today's counters at the top level, past days in `days` (the last 35 are kept).
+// people: keys of the prospects dialled that day, so "dials to N people" counts each person once.
+const STAT_KEYS = ['logged', 'calls', 'connects', 'booked', 'touches'];
+const statDay = (c = {}) => {
+  const o = {};
+  for (const k of STAT_KEYS) o[k] = +c[k] || 0;
+  o.people = Array.isArray(c.people) ? c.people.map(String) : [];
+  return o;
+};
+// Moves a stored day that is not `day` into `days` and returns today's record: {date, ...counters, people, days}.
+function rollStats(c, day = today()) {
+  c = c && typeof c === 'object' ? c : {};
+  const days = {}, past = c.days && typeof c.days === 'object' ? c.days : {};
+  for (const [d, v] of Object.entries(past)) if (/^\d{4}-\d\d-\d\d$/.test(d) && d !== day) days[d] = statDay(v);
+  if (c.date && c.date !== day) days[c.date] = statDay(c);
+  for (const d of Object.keys(days).sort().slice(0, -35)) delete days[d];
+  return { date: day, ...statDay(c.date === day ? c : {}), days };
+}
+const personKey = it => {
+  it = it || {};
+  const k = String(it.email || '').trim().toLowerCase() || liSlug(it.linkedin) ||
+    (String(it.company || '').trim() + '|' + String(it.person || '').trim()).toLowerCase();
+  return k === '|' ? '' : k;
+};
+// Today and the week so far (from Monday) as two plain sentences, ready to paste into a message.
+function statsReport(c, now = new Date()) {
+  const s = rollStats(c, today(now));
+  const mon = new Date(now);
+  mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+  const week = statDay();
+  for (const v of [s, ...Object.entries(s.days).filter(([d]) => d >= today(mon)).map(([, v]) => v)]) {
+    for (const k of STAT_KEYS) week[k] += v[k];
+    week.people.push(...v.people);
+  }
+  week.people = [...new Set(week.people)];
+  const of = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const day = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  const line = v => [
+    of(v.calls, 'dial', 'dials') + (v.people.length ? ' to ' + of(v.people.length, 'person', 'people') : ''),
+    of(v.connects, 'connect', 'connects') + (v.calls ? ' (' + Math.round(100 * v.connects / v.calls) + '% of dials)' : ''),
+    of(v.booked, 'meeting', 'meetings') + ' booked',
+    of(v.touches, 'email/LinkedIn touch', 'email/LinkedIn touches'),
+    of(v.logged, 'new lead', 'new leads') + ' logged'
+  ].join(', ') + '.';
+  return day(now) + ': ' + line(s) + '\nWeek so far (from ' + day(mon) + '): ' + line(week);
 }
 
 /* ---------------- Do-not-contact ---------------- */

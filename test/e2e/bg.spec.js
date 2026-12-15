@@ -126,6 +126,26 @@ function startHelper() {
       const a = await until(() => sw(() => chrome.alarms.get('index')), 'the index alarm');
       eq(a.periodInMinutes, 360, 'periodInMinutes');
     });
+    await check('alarm "files" repeats every 5 minutes; files on disk = running version: no reload', async () => {
+      const a = await until(() => sw(() => chrome.alarms.get('files')), 'the files alarm');
+      eq([a.periodInMinutes, await sw(() => checkFiles())], [5, false], '[periodInMinutes, reloaded]');
+    });
+    await check('a new version on disk waits while a Prospector page is open', async () => {
+      const p = await h.context.newPage();
+      await p.goto(h.url('options.html'));
+      const r = await sw(async () => {
+        const f = self.fetch;
+        self.fetch = async () => new Response('{"version":"9.9.9"}');
+        try { return await checkFiles(); } finally { self.fetch = f; }
+      });
+      await p.close();
+      eq(r, false, 'reloaded');
+    });
+    await check('update install notifies the new version; reloading the same version does not', async () => {
+      await notes();
+      const v = await sw(() => { onInstalled({ reason: 'update', previousVersion: '0.9.0' }); onInstalled({ reason: 'update', previousVersion: chrome.runtime.getManifest().version }); return chrome.runtime.getManifest().version; });
+      eq((await notes()).map(n => [n.id, n.title]), [['updated', 'Prospector updated to ' + v]], 'notifications');
+    });
     await check('alarm "due" is scheduled at the next 12:30 local time (remind on by default)', async () => {
       const a = await until(() => sw(() => chrome.alarms.get('due')), 'the due alarm');
       const t = await sw(ts => { const d = new Date(ts); return [d.getHours(), d.getMinutes(), ts > Date.now(), ts - Date.now() <= 864e5]; }, a.scheduledTime);
@@ -449,7 +469,7 @@ function startHelper() {
       for (const i of items) for (const e of String(i.email).toLowerCase().split(/\s*,\s*/).filter(Boolean)) assert(Array.isArray(l.people[e]), 'people missing ' + e); // a cell can hold two addresses
     });
     await check('update (No answer): set/inc/note sent, row dropped from the cached due list, calls +1', async () => {
-      const calls = (await stats()).calls || 0;
+      const { calls = 0, connects = 0 } = await stats();
       const r = await send({ type: 'update', item: dueItem, outcome: 'noanswer' });
       assert(r.ok, 'update answered ' + JSON.stringify(r));
       const body = (await posts()).find(p => p.action === 'update');
@@ -459,7 +479,8 @@ function startHelper() {
       eq(body.set, { 'Lead Stage': 'Tried Contacting', 'Next Touch Date': S.addBusinessDays(2) }, 'set');
       const c = (await local()).due;
       assert(!c.items.some(i => i.row === zetaRow), 'row still in the due cache');
-      eq((await stats()).calls, calls + 1, 'calls');
+      const st = await stats();
+      eq([st.calls, st.connects, st.people.includes(zeta.email.toLowerCase())], [calls + 1, connects, true], '[calls, connects, person counted]');
     });
     const yak = { company: 'Yak Gear ' + rnd, person: 'Yuri Park', email: 'yuri@yak' + rnd + '.test', stage: 'New', next: S.today() };
     await check('update (Meeting booked + date): Meeting Date set, next cleared, note "... for DD/MM/YYYY"', async () => {
@@ -469,20 +490,23 @@ function startHelper() {
       const item = d.items.find(i => i.company === yak.company);
       assert(item, 'not due');
       await posts();
+      const before = await stats();
       const r = await send({ type: 'update', item, outcome: 'booked', meetingDate: '2026-12-18' });
       assert(r.ok, 'update answered ' + JSON.stringify(r));
       const body = (await posts()).find(p => p.action === 'update');
       eq(body.set, { 'Lead Stage': 'Meeting Booked', 'Next Touch Date': '', 'Meeting Date': '2026-12-18' }, 'set');
       eq(body.note, 'Meeting booked for 18/12/2026', 'note');
       assert(!(await local()).due.items.some(i => i.company === yak.company), 'row still in the due cache');
+      const st = await stats();
+      eq([st.calls - before.calls, st.connects - before.connects, st.booked - before.booked, st.people.length - before.people.length], [1, 1, 1, 1], 'stats +[calls, connects, booked, people]');
     });
     await check('update (Emailed): no stage change, inc "Email/ Linkedin", calls unchanged', async () => {
-      const calls = (await stats()).calls;
+      const { calls, touches } = await stats();
       const r = await send({ type: 'update', item: { row: zetaRow, company: zeta.company, email: zeta.email }, outcome: 'emailed' });
       assert(r.ok, 'update answered ' + JSON.stringify(r));
       const body = (await posts()).find(p => p.action === 'update');
       eq([body.set, body.inc, body.note], [{ 'Next Touch Date': S.addBusinessDays(3) }, 'Email/ Linkedin', 'Emailed'], '[set, inc, note]');
-      eq((await stats()).calls, calls, 'calls');
+      eq([(await stats()).calls, (await stats()).touches], [calls, touches + 1], '[calls, touches]');
     });
     await check('update rejects unknown outcomes and bad meeting dates without calling the backend', async () => {
       const a = await send({ type: 'update', item: dueItem, outcome: 'party' });
@@ -518,6 +542,9 @@ function startHelper() {
       eq(r, { date: S.today(), logged: st.logged, calls: st.calls }, 'stats');
       await h.storage('local', { stats: { date: '2020-01-01', logged: 9, calls: 9 } });
       eq(await send({ type: 'stats' }), { date: S.today(), logged: 0, calls: 0 }, 'after a day change');
+      await send({ type: 'update', item: dueItem, outcome: 'voicemail' });
+      const kept = await stats();
+      eq([kept.date, kept.calls, kept.days['2020-01-01'].calls], [S.today(), 1, 9], 'the old day moves into days on the next count');
       await h.storage('local', { stats: st });
     });
 

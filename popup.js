@@ -661,6 +661,12 @@ function renderStats(st) {
   const n = fresh ? Number(st.logged) || 0 : 0, c = fresh ? Number(st.calls) || 0 : 0;
   $('#stats').textContent = n + ' logged · ' + plural(c, 'call', 'calls');
 }
+async function copyReport() {
+  const { stats } = await chrome.storage.local.get('stats').catch(() => ({}));
+  const s = statsReport(stats);
+  const ok = await copyText(s);
+  setResult(ok ? banner('ok', [h('b', {}, 'Numbers copied'), h('span', { class: 'ellipsis', id: 'copied', title: s }, s.split('\n')[0])]) : banner('bad', 'Could not copy to the clipboard.'), 4000);
+}
 async function refreshStats() {
   const r = await ask({ type: 'stats' }, 8000);
   if (!failed(r) && ('logged' in r || 'calls' in r)) renderStats(r);
@@ -877,6 +883,7 @@ function wire() {
     });
   }
   $('#settings').addEventListener('click', openSettings);
+  $('#stats').addEventListener('click', copyReport);
   $('#setupBtn').addEventListener('click', openSettings);
   $('#log').addEventListener('click', () => logDraft(false));
   $('#copy').addEventListener('click', copySummary);

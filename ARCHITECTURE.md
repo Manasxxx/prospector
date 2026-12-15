@@ -27,6 +27,7 @@ leads in a Google Sheet. Plain JS, no dependencies, no build step, no frameworks
 | apps-script.gs, test/mock-backend.js, test/unit/apps-script.test.js | Backend | Google Apps Script web app + Node mock of the same API + unit tests with fake SpreadsheetApp |
 | options.html, options.js, bulk.html, bulk.js, README.md | Settings | settings, templates/DNC/notes editors, setup guide, bulk fit-check page, docs |
 | test/e2e/*.spec.js | each vertical writes its own; QA owns the full suite | Playwright tests |
+| tools/mac-autoupdate.sh | orchestrator | Mac updater: downloads main to ~/Prospector/extension, launchd check every 15 min |
 
 ## shared.js (read it; summary)
 Constants: `TRACKER_URL` (set from the `trackerUrl` setting by `getSettings()`), `rowUrl(gid,row)` ('' until the Tracker's address is known), `DEFAULTS` (sync settings), `getSettings()`, `FALLBACK_LISTS`
@@ -36,7 +37,9 @@ Helpers: `freshDraft`, `toRow(draft, settings, date)`, `mergeCtx(draft, ctx) -> 
 `addSignal(site, vendor)`, `detectHtml(html)`, `fitOf(site)`, `hostname`, `emailDomain`, `companyKey`, `liSlug`, `siteKey`,
 `keysFor(record)`, `contactsFrom(text)`, `htmlText(html)`, `companyFrom(title, og, host)`,
 `liProfile({person, headline, card[], exp[], cur, desc}) -> {headline, designation, company, city}`, `parseTemplates`, `fillVars`,
-`placeholdersIn`, `firstName(name, email)`, `dncHit(list, addr)`, `normDnc(v)`.
+`placeholdersIn`, `firstName(name, email)`, `dncHit(list, addr)`, `normDnc(v)`,
+`STAT_KEYS`, `rollStats(stats, day) -> today's record with past days in days`, `personKey(item)`, `statsReport(stats, now) -> text`.
+Each OUTCOMES entry has `counts`: the STAT_KEYS it adds 1 to.
 
 ## Tracker tab (your Tracker spreadsheet > Tracker), header row 1
 `Source | Sub source | Lead Type | SDR Owner | AE (if any) | Company name | Person name | Designation | Size of the customer |
@@ -54,7 +57,9 @@ Columns are located by header NAME, never by letter.
 ## Storage
 - sync: the `DEFAULTS` keys (trackerUrl, pipelineUrl, pipelineTab, endpoint, token, owner, me, link, remind, remindAt, callHours, autoscan, dnc[], notes, templates).
 - local: `draft`, `sticky`, `meta {lists, gid, at}`, `due {items, gid, at}`, `people {email: [first, company]}`,
-  `index {at, map: {key: [sheet, row, owner, stage, next, person, company]}}`, `stats {date, logged, calls}`.
+  `index {at, map: {key: [sheet, row, owner, stage, next, person, company]}}`,
+  `stats {date, logged, calls, connects, booked, touches, people[], days: {YYYY-MM-DD: same without date/days}}`
+  (people = personKey of each prospect dialled that day; the last 35 days are kept).
 - session: `sites {host: {p, k, h[]}}` (detection), `x:<host>` (enrich cache).
 
 ## Runtime messages: popup/options/bulk/gmail -> bg (`chrome.runtime.sendMessage({type, ...})`)
@@ -88,6 +93,14 @@ POST JSON `{token, action, ...}` to the /exec URL; response JSON. Wrong token ->
   note is appended to Comments as `DD/MM/YYYY: note` joined with ' | '.
 - `index {}` -> `{ok, at, entries: [[key, sheet, row, owner, stage, next, person, company]]}` for Tracker (all owners) and
   Pipeline (owner = Sales AE, stage = Deal Stage, email = Work Email, site = Domains). Keys exactly as shared.js keysFor.
+
+## Self-update (bg.js + tools/mac-autoupdate.sh)
+An unpacked extension runs the files in its folder. The Mac updater compares the version in GitHub's manifest.json
+with the local one and, when they differ, downloads the branch and swaps the folder in one rename (never half old,
+half new). In bg.js the `files` alarm (every 5 min) runs `checkFiles()`: it fetches the manifest from disk and, when
+its version differs from the running one and no POPUP or TAB context of the extension is open, calls
+`chrome.runtime.reload()`. `onInstalled` with reason `update` and a new version notifies "Prospector updated to X".
+Content scripts in open Gmail tabs keep the old code until Gmail is reloaded.
 
 ## Badge (bg.js)
 Priority: DNC red `!` > in Tracker/Pipeline blue (`✓` if store else `•`) > Shopify green `✓` > other store amber `✓` > none.
