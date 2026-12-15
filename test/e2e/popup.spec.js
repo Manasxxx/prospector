@@ -702,10 +702,10 @@ async function part2(tabs, reloadSite) {
   await reloadSite('linkedin');
   p = await realPopup(tabs.linkedin);
   await check('real bg: LinkedIn profile captured into the draft', async () => {
-    await untilText(p, '#liPerson', /Anne Nguyen COO at Acme Socks/);
+    await untilText(p, '#liPerson', /Anne Nguyen COO · Acme Socks Austin, Texas/);
     await untilVal(p, '#f-person', 'Anne Nguyen');
-    assert.equal(await val(p, '#f-designation'), 'COO at Acme Socks');
-    assert.equal(await val(p, '#f-company'), 'Acme Socks Co');
+    assert.equal(await val(p, '#f-designation'), 'COO');
+    assert.equal(await val(p, '#f-company'), 'Acme Socks Co', 'the store\'s company name stays');
   });
   await closeAll();
 

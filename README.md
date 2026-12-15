@@ -14,7 +14,8 @@ account, and to the sites you check.
   the requests a page makes. The toolbar badge shows the result on every site.
 - **One-click logging** to your sheet, with a duplicate check against it and, optionally, against a pipeline sheet.
 - **Contact finder.** Emails and phone numbers from the page and its contact pages.
-- **LinkedIn capture.** Name, title and profile link from a LinkedIn profile.
+- **LinkedIn capture.** Name, title and company of the current role, city and profile link from a LinkedIn
+  profile, read from the page's visible text. Email and phone are not on a profile unless LinkedIn shows them to you.
 - **Gmail templates.** A button in the compose window inserts your templates, with `{first}`, `{company}`, `{me}`
   and `{link}` filled in. Prospector never sends anything.
 - **Do-not-contact guard.** Red badge, warnings in the popup and in Gmail, and a confirmation before logging.

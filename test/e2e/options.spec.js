@@ -58,7 +58,7 @@ async function startBackend() {
     assert.equal(await page.inputValue('#endpoint'), '');
     assert.equal(await page.getAttribute('#token', 'type'), 'password');
     assert.ok(await page.$eval('#guide', d => d.open), 'setup guide open while not connected');
-    assert.equal(await page.$$eval('#guide ol.steps > li', l => l.length), 6);
+    assert.equal(await page.$$eval('#guide ol.steps > li', l => l.length), 4);
     assert.equal(await text('#state'), '');
   });
 

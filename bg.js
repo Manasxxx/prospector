@@ -199,12 +199,27 @@ function scrapePage() {
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
   const q = s => document.querySelector(s);
   const links = [...document.querySelectorAll('a[href^="mailto:" i], a[href^="tel:" i]')].slice(0, 50).map(a => a.getAttribute('href'));
+  const lines = el => String((el && el.innerText) || '').split('\n').map(s => clean(s).slice(0, 300)).filter(Boolean).slice(0, 80);
+  let li = null;
+  if (/(^|\.)linkedin\.com$/i.test(location.hostname) && /^\/in\//i.test(location.pathname)) {
+    // Top card: climb from the name until the block holds "Contact info" (or reaches <main>).
+    const main = q('main') || document.body;
+    let card = q('main h1') || q('h1');
+    while (card && card !== main && card.parentElement && !/\bcontact info\b/i.test(card.innerText || '')) card = card.parentElement;
+    const anchor = document.getElementById('experience');
+    const exp = (anchor && anchor.closest('section')) ||
+      [...document.querySelectorAll('main section')].slice(0, 40).find(s => /^experience/i.test(clean((s.querySelector('h2') || {}).textContent)));
+    const cur = q('[aria-label*="current company" i]');
+    li = { card: lines(card), exp: lines(exp).slice(0, 40), cur: cur ? cur.getAttribute('aria-label') : '',
+      desc: ((q('meta[name="description"]') || {}).content || '').slice(0, 500) };
+  }
   return {
     url: location.href,
     title: document.title,
     og: ((q('meta[property="og:site_name"]') || {}).content || '').trim(),
     h1: clean((q('main h1') || q('h1') || {}).textContent),
     headline: clean((q('main .text-body-medium') || {}).textContent),
+    li,
     text: links.join(' ') + ' ' + String((document.body && document.body.innerText) || '').slice(0, 100000),
     // URLs the page loaded: a fallback when the network listener saw nothing (tab open before install,
     // requests made by the store's own service worker, or a missed race).
@@ -217,8 +232,9 @@ function pageFrom(info, host) {
   if (host === 'linkedin.com' || host.endsWith('.linkedin.com')) {
     const m = String(info.url || '').match(/^https?:\/\/[^/]+\/in\/([^/?#]+)/i);
     if (!m) return { kind: 'other' };
-    const person = info.h1 || String(info.title || '').split('|')[0].replace(/^\s*\(\d+\)\s*/, '').trim();
-    return { kind: 'linkedin', person: person.slice(0, 100), designation: str(info.headline).slice(0, 120).trim(), linkedin: 'https://www.linkedin.com/in/' + m[1] + '/' };
+    const person = (info.h1 || String(info.title || '').split('|')[0].replace(/^\s*\(\d+\)\s*/, '').trim()).slice(0, 100);
+    const pr = liProfile({ person, headline: info.headline, ...(info.li || {}) });
+    return { kind: 'linkedin', person, designation: pr.designation, company: pr.company, city: pr.city, linkedin: 'https://www.linkedin.com/in/' + m[1] + '/' };
   }
   const c = contactsFrom(info.text);
   return { kind: 'site', company: companyFrom(info.title, info.og, host), emails: c.emails, phones: c.phones };

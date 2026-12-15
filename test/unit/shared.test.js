@@ -52,4 +52,28 @@ const m3 = S.mergeCtx(m.d, { page: { kind: 'linkedin', person: 'Anne N', designa
 a.equal(m3.d.person, 'Anne N'); a.equal(m3.d.company, 'Acme');
 const m4 = S.mergeCtx(m3.d, { page: { kind: 'linkedin', person: 'Bob', linkedin: 'https://www.linkedin.com/in/bob/' } });
 a.ok(m4.offer && m4.offer.d.person === 'Bob');
+// LinkedIn profile text -> title, company, city (text lines, no class names)
+const card = ['Divya Jain', 'Divya Jain', 'She/Her', '· 2nd', 'Head of Customer Experience at Bright Socks', 'Talks about #cx', 'Bright Socks',
+  'Delhi University', 'New Delhi, Delhi, India', '·', 'Contact info', '500+ connections', 'Message', 'Connect', 'More'];
+a.deepEqual(S.liProfile({ person: 'Divya Jain', card, cur: 'Current company: Bright Socks. Click to skip to experience card',
+  exp: ['Experience', 'Experience', 'Head of Customer Experience', 'Bright Socks · Full-time', 'Bright Socks · Full-time', 'Jan 2023 - Present · 2 yrs'] }),
+  { headline: 'Head of Customer Experience at Bright Socks', designation: 'Head of Customer Experience', company: 'Bright Socks', city: 'New Delhi, Delhi, India' });
+a.deepEqual(S.liProfile({ person: 'Sam Lee', card: ['Sam Lee', '· 3rd+', 'Helping D2C brands | Ex-Amazon', 'Austin, Texas, United States', 'Contact info'],
+  exp: ['Experience', 'Northwind Apparel', 'Full-time · 5 yrs 2 mos', 'Director, Customer Support', 'Full-time', 'Mar 2022 - Present · 2 yrs', 'Manager', '2019 - 2022'] }),
+  { headline: 'Helping D2C brands | Ex-Amazon', designation: 'Director, Customer Support', company: 'Northwind Apparel', city: 'Austin, Texas' });
+a.deepEqual(S.liProfile({ person: 'D', card: ['D', 'Life Coach | ICF ACC', 'Mumbai, Maharashtra, India', 'Contact info'], exp: ['Experience', 'Founder', 'D Coaching', 'Jan 2019 - Present'] }),
+  { headline: 'Life Coach | ICF ACC', designation: 'Founder', company: 'D Coaching', city: 'Mumbai, Maharashtra, India' });
+a.deepEqual(S.liProfile({ person: 'X', headline: 'Founder @Acme Labs | ex-Google' }), { headline: 'Founder @Acme Labs | ex-Google', designation: 'Founder', company: 'Acme Labs', city: '' });
+a.equal(S.liProfile({ person: 'Y', card: ['Y', 'CX leader', 'Contact info'], exp: ['Head of CX', 'Zeta · Full-time', '2019 - 2023'] }).company, '', 'past roles are not the current company');
+a.equal(S.liProfile({ person: 'Y', card: ['Y', 'CX leader', 'Contact info'] }).city, '', 'the headline is never the city');
+a.equal(S.liProfile({ person: 'Y', card: ['Y', 'She/Her · 2nd', 'CX leader', 'Bengaluru, Karnataka, India · Contact info'] }).city, 'Bengaluru, Karnataka, India', 'location on the Contact info line');
+a.equal(S.liProfile({ person: 'Y', card: ['Y She/Her · 2nd', 'CX leader'] }).headline, 'CX leader', 'name line with pronouns is skipped');
+a.equal(S.liProfile({ person: 'Y', exp: ['ExperienceExperience', 'Head of CX', 'Zeta · Full-time', 'Jan 2024 - Present'] }).company, 'Zeta', 'doubled heading');
+a.equal(S.liProfile({ person: 'V', headline: 'Helping brands at scale' }).company, '', 'lower-case "at x" is not a company');
+a.deepEqual(S.liProfile({ person: 'Z', desc: 'Experience: Kestrel Goods · Education: NYU · Location: Brooklyn, New York · 500+ connections' }),
+  { headline: '', designation: '', company: 'Kestrel Goods', city: 'Brooklyn, New York' });
+const m5 = S.mergeCtx({ company: 'Acme' }, { page: { kind: 'linkedin', person: 'Cy', company: 'Acme Inc', city: 'Austin, Texas', linkedin: 'https://www.linkedin.com/in/cy/' } });
+a.deepEqual([m5.d.company, m5.d.city], ['Acme', 'Austin, Texas'], 'site company stays, empty city fills');
+const m6 = S.mergeCtx(m5.d, { page: { kind: 'linkedin', person: 'Di', company: 'Zeta', linkedin: 'https://www.linkedin.com/in/di/' } });
+a.deepEqual([m6.offer.d.person, m6.offer.d.company, m6.offer.d.city], ['Di', 'Zeta', 'Austin, Texas'], 'switching profile brings its company');
 console.log('shared.test.js: all assertions passed');

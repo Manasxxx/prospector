@@ -112,9 +112,11 @@ function mergeCtx(d, ctx) {
   d = { ...d };
   const p = (ctx && ctx.page) || {};
   if (p.kind === 'linkedin') {
+    // A company or city already in the draft (from the store's site) stays; a profile you switch to brings its own.
     const who = { person: p.person || '', designation: p.designation || '', linkedin: p.linkedin || '' };
-    if (!d.person && !d.linkedin) return { d: { ...d, ...who } };
-    if (who.linkedin && d.linkedin !== who.linkedin) return { d, offer: { label: 'Use ' + (who.person || 'this profile'), d: { ...d, ...who } } };
+    const co = p.company || '', city = p.city || '';
+    if (!d.person && !d.linkedin) return { d: { ...d, ...who, company: d.company || co, city: d.city || city } };
+    if (who.linkedin && d.linkedin !== who.linkedin) return { d, offer: { label: 'Use ' + (who.person || 'this profile'), d: { ...d, ...who, company: co || d.company, city: city || d.city } } };
     return { d };
   }
   if (p.kind === 'site' && ctx.host) {
@@ -367,6 +369,59 @@ function companyFrom(title, og, host) {
   const best = parts.find(p => k(p) === label) || parts.find(p => k(p).length > 2 && (label.includes(k(p)) || k(p).includes(label)));
   const name = best || parts[parts.length - 1] || label;
   return (name.charAt(0).toUpperCase() + name.slice(1)).slice(0, 80);
+}
+
+/* ---------------- LinkedIn profile -> title, company, city ---------------- */
+// Reads visible text lines, not class names: LinkedIn renames classes often, the words stay.
+// raw = {person, headline, card[], exp[], cur, desc}: card = lines of the top card, exp = lines of the
+// Experience section, cur = aria-label "Current company: X. Click to…", desc = meta description (public pages).
+const LI_TYPE = '(?:full-time|part-time|self-employed|freelance|contract|internship|apprenticeship|seasonal|permanent|temporary)';
+const LI_TYPE_TAIL = new RegExp('\\s*[·•]\\s*' + LI_TYPE + '\\b.*$', 'i');
+const LI_TYPE_ONLY = new RegExp('^' + LI_TYPE + '$', 'i');
+const LI_GROUP = new RegExp('^(?:' + LI_TYPE + '\\s*[·•]\\s*)?\\d+\\+?\\s*(?:yrs?|mos?)\\b', 'i');
+const LI_DATE = /^(?:[a-z]{3,9}\.?\s+)?(?:19|20)\d{2}\s*[-–—]\s*(present|(?:[a-z]{3,9}\.?\s+)?(?:19|20)\d{2})/i;
+const LI_NOISE = /^(?:[·•|-]|(?:(?:he|she|they|ze|xe)\/\w+(?:\/\w+)?)?\s*(?:[·•]\s*)?(?:1st|2nd|3rd\+?)?(?: degree connection)?|verified|contact info|.*\b(?:connections?|followers?)|message|connect|follow|following|more|pending|open to.*|talks about .*)$/i;
+const liLines = a => (Array.isArray(a) ? a : []).map(s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim())
+  .filter(Boolean).filter((s, i, all) => s !== all[i - 1]); // LinkedIn repeats text for screen readers
+const firstPart = s => String(s || '').split(/\s+[|·•–—]\s+/)[0].trim();
+function liProfile(raw = {}) {
+  const person = String(raw.person || '').replace(/\s+/g, ' ').trim();
+  const card = liLines(raw.card), at = card.indexOf(person);
+  const headline = String(raw.headline || '').replace(/\s+/g, ' ').trim() ||
+    card.slice(at + 1).find(l => !l.startsWith(person) && !LI_NOISE.test(l)) || '';
+  // Location: before "Contact info", on the same line ("Austin, Texas · Contact info") or the line above.
+  let city = '';
+  const ci = card.findIndex(l => /(?:^|[·•]\s*)contact info$/i.test(l));
+  const same = ci >= 0 ? card[ci].replace(/\s*[·•]?\s*contact info$/i, '').trim() : '';
+  if (same) city = same;
+  else for (let j = ci - 1; j > at && ci > 0; j--) { if (/^[·•]$/.test(card[j])) continue; city = card[j]; break; }
+  if (city === headline || city.length > 80 || /[|@#]/.test(city)) city = '';
+  if (!city) { const m = String(raw.desc || '').match(/Location:\s*([^·|]+)/i); if (m) city = m[1].trim(); }
+  city = city.replace(/,\s*United States(?: of America)?$/i, '');
+  // Current role from the Experience section: the first entry dated "… - Present".
+  let exTitle = '', exCompany = '';
+  const ex = liLines(raw.exp), lines = /^(?:experience\s*)+$/i.test(ex[0] || '') ? ex.slice(1) : ex;
+  const d = lines.findIndex(l => LI_DATE.test(l));
+  if (d > 0 && /present/i.test(lines[d].match(LI_DATE)[1])) {
+    const g = lines.slice(0, d).findIndex(l => LI_GROUP.test(l));
+    if (g > 0) { // several roles at one company: company, "Full-time · 5 yrs", role, dates
+      exCompany = lines[g - 1];
+      for (let j = d - 1; j > g; j--) if (!LI_TYPE_ONLY.test(lines[j])) { exTitle = lines[j]; break; }
+    } else { // one role: title, "Company · Full-time", dates
+      exTitle = lines[0];
+      if (d > 1) exCompany = lines[1].replace(LI_TYPE_TAIL, '').trim();
+    }
+  }
+  // Headline "Head of CX at Acme" / "Founder @Acme | Ex-Amazon".
+  const hm = headline.match(/^(.{2,100}?)(?:\s+(?:at|At|AT)\s+|\s*@\s*)([A-Z0-9&][^|,·•–—;()]*)/);
+  const hTitle = hm ? hm[1].split(/\s+[|·•]\s+/).pop().trim() : '', hCompany = hm ? hm[2].trim() : '';
+  const cur = String(raw.cur || '').match(/current company:\s*(.+?)(?:\.\s*click\b.*)?$/i);
+  const pub = String(raw.desc || '').match(/Experience:\s*([^·|]+)/i);
+  const company = (cur && cur[1].trim()) || exCompany || hCompany || (pub && pub[1].trim()) || '';
+  const eqi = (a, b) => a && b && a.toLowerCase() === b.toLowerCase();
+  const designation = (exTitle && (!company || eqi(company, exCompany)) && exTitle) ||
+    (hTitle && (!company || eqi(company, hCompany)) && hTitle) || exTitle || firstPart(headline);
+  return { headline: headline.slice(0, 200), designation: designation.slice(0, 120), company: company.slice(0, 100), city: city.slice(0, 80) };
 }
 
 /* ---------------- Templates ---------------- */

@@ -30,6 +30,8 @@ Read this first, then ARCHITECTURE.md for the contracts and handoff.md for the c
 - **No personal data in this repository.** Sheet links, the owner's name, templates, notes and the token live in
   Chrome settings (import/export in Settings) and in the user's deployed copy of the script.
 - **Plain JS, no build step.** Anyone can read it, load it unpacked and change it.
+- **LinkedIn from visible text.** The profile parser reads lines of text ("· Contact info", "Jan 2023 - Present",
+  "Current company: X") instead of class names, which LinkedIn renames. No extra requests to LinkedIn.
 
 ## Environment
 - Chrome 116 or later on macOS. Linux and Windows should work but aren't the target.
@@ -38,6 +40,8 @@ Read this first, then ARCHITECTURE.md for the contracts and handoff.md for the c
   `chrome://extensions` and reload Gmail.
 
 ## Rules for contributors and assistants
+- CLAUDE.md loads handoff.md, context.md, broad.md, prod.md and ARCHITECTURE.md at the start of every session.
+  Update them as the work happens, in the same commit as the code. A Stop hook enforces handoff.md.
 - Never send email, messages or anything else on the user's behalf.
 - Never write to any sheet other than the configured Tracker tab, and never to its header row.
 - Never commit sheet IDs, tokens, names or company data.

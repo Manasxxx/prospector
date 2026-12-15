@@ -332,7 +332,8 @@ function renderSite() {
       h('span', { class: 'pill none' }, 'LinkedIn profile')));
     const person = h('div', { class: 'person', id: 'liPerson' },
       h('b', { class: 'ellipsis' }, p.person || 'Name not found on this page'),
-      p.designation ? h('span', { class: 'small muted ellipsis', title: p.designation }, p.designation) : null);
+      ...[[p.designation, p.company].filter(Boolean).join(' · '), p.city].filter(Boolean)
+        .map(t => h('span', { class: 'small muted ellipsis', title: t }, t)));
     const link = p.linkedin ? extLink(p.linkedin, 'linkedin.com/in/' + (slug || '…'), { class: 'small ellipsis', title: p.linkedin }) : null;
     if (link) person.append(link);
     body.append(person);

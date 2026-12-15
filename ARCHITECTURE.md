@@ -34,7 +34,8 @@ Constants: `TRACKER_URL` (set from the `trackerUrl` setting by `getSettings()`),
 Helpers: `freshDraft`, `toRow(draft, settings, date)`, `mergeCtx(draft, ctx) -> {d, offer?}`, `summaryLine`, `today()`,
 `addBusinessDays(n)`, `ddmm`, `zoneFor(text)`, `localTime(tz)`, `inCallWindow(tz, hours)`, `toRe`, `vendorFor(url)`,
 `addSignal(site, vendor)`, `detectHtml(html)`, `fitOf(site)`, `hostname`, `emailDomain`, `companyKey`, `liSlug`, `siteKey`,
-`keysFor(record)`, `contactsFrom(text)`, `htmlText(html)`, `companyFrom(title, og, host)`, `parseTemplates`, `fillVars`,
+`keysFor(record)`, `contactsFrom(text)`, `htmlText(html)`, `companyFrom(title, og, host)`,
+`liProfile({person, headline, card[], exp[], cur, desc}) -> {headline, designation, company, city}`, `parseTemplates`, `fillVars`,
 `placeholdersIn`, `firstName(name, email)`, `dncHit(list, addr)`, `normDnc(v)`.
 
 ## Tracker tab (your Tracker spreadsheet > Tracker), header row 1
@@ -59,7 +60,7 @@ Columns are located by header NAME, never by letter.
 ## Runtime messages: popup/options/bulk/gmail -> bg (`chrome.runtime.sendMessage({type, ...})`)
 | type | request | response |
 |---|---|---|
-| context | `{tabId}` | `{host, origin, url, site:{p,k,h[]}, fit:{level,label}, dnc, page, match, notes[]}`; `page` = `{kind:'site', company, emails[], phones[]}` or `{kind:'linkedin', person, designation, linkedin}` or `{kind:'other'}`; `match` = index hit or null; for non-http tabs `{host:''}` |
+| context | `{tabId}` | `{host, origin, url, site:{p,k,h[]}, fit:{level,label}, dnc, page, match, notes[]}`; `page` = `{kind:'site', company, emails[], phones[]}` or `{kind:'linkedin', person, designation, company, city, linkedin}` (from `liProfile`) or `{kind:'other'}`; `match` = index hit or null; for non-http tabs `{host:''}` |
 | enrich | `{host, origin, needContacts}` | `{shop: {name, city, country, products} or null, more: {emails[], phones[]} or null}` |
 | log | `{draft, force, quiet}` | backend `log` response (+ bg updates stats/people/index; notification unless quiet) |
 | meta | `{refresh}` | `{ok, lists, gid}` (cached 24 h) |

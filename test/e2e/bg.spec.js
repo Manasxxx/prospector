@@ -253,10 +253,16 @@ function startHelper() {
 
     await h.fake('https://www.linkedin.com/in/anne-test/**', 'bg-linkedin.html');
     const anne = await open('https://www.linkedin.com/in/anne-test/');
-    await check('context for a LinkedIn profile: person (h1), designation (first main .text-body-medium), canonical URL', async () => {
+    await check('context for a LinkedIn profile: person, title and company of the current role, city, canonical URL', async () => {
       const c = await send({ type: 'context', tabId: anne.id });
       eq(c.host, 'linkedin.com', 'host');
-      eq(c.page, { kind: 'linkedin', person: 'Anne Test', designation: 'Head of Customer Experience at Bright Socks', linkedin: 'https://www.linkedin.com/in/anne-test/' }, 'page');
+      eq(c.page, { kind: 'linkedin', person: 'Anne Test', designation: 'Head of CX', company: 'Lumen Threads', city: 'Austin, Texas', linkedin: 'https://www.linkedin.com/in/anne-test/' }, 'page');
+    });
+    await h.fake('https://www.linkedin.com/in/cara-test/**', 'bg-linkedin3.html');
+    const cara = await open('https://www.linkedin.com/in/cara-test/');
+    await check('LinkedIn with unknown class names: headline, company and city from the visible text', async () => {
+      const c = await send({ type: 'context', tabId: cara.id });
+      eq(c.page, { kind: 'linkedin', person: 'Cara Test', designation: 'Founder', company: 'Kestrel Goods', city: 'Brooklyn, New York', linkedin: 'https://www.linkedin.com/in/cara-test/' }, 'page');
     });
     await h.fake('https://www.linkedin.com/in/bob-test/**', 'bg-linkedin2.html');
     const bob = await open('https://www.linkedin.com/in/bob-test/details/experience/');
@@ -562,7 +568,7 @@ function startHelper() {
       const r = await quick(anne.id);
       assert(r.ok && r.status === 'added', 'quickLog answered ' + JSON.stringify(r));
       const row = (await posts()).find(p => p.action === 'log').row;
-      eq([row['Person name'], row['Designation'], row['LinkedIn']], ['Anne Test', 'Head of Customer Experience at Bright Socks', 'https://www.linkedin.com/in/anne-test/'], 'row');
+      eq([row['Person name'], row['Designation'], row['Company name'], row['City'], row['LinkedIn']], ['Anne Test', 'Head of CX', 'Lumen Threads', 'Austin, Texas', 'https://www.linkedin.com/in/anne-test/'], 'row');
     });
     await check('quickLog surfaces backend errors as a notification', async () => {
       await setSync({ endpoint: '' });
