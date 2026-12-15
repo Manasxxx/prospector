@@ -1,0 +1,506 @@
+{
+ "about": "Synthetic Tracker for unit tests and test/mock-backend.js. All people, emails and companies are made up. {date: n} = n days from today, {text: n} = that date typed as text.",
+ "sheets": [
+  {
+   "name": "Tracker",
+   "gid": 1988180053,
+   "maxRows": 1000,
+   "maxCols": 26,
+   "headers": [
+    "Source",
+    "Sub source",
+    "Lead Type",
+    "SDR Owner",
+    "AE (if any)",
+    "Company name",
+    "Person name",
+    "Designation",
+    "Size of the customer",
+    "LinkedIn",
+    "Phone",
+    "Email",
+    "City",
+    "Create Date",
+    "Lead Stage",
+    "Next Touch Date",
+    "Meeting Date",
+    "Call",
+    "Email/ Linkedin",
+    "Comments"
+   ],
+   "formats": {
+    "Size of the customer": "\"$\"#,##0.00",
+    "Phone": "@",
+    "Create Date": "dd/MM/yyyy",
+    "Next Touch Date": "dd/mm/yyyy",
+    "Meeting Date": "0%",
+    "Call": "0",
+    "Email/ Linkedin": "0"
+   },
+   "validation": {
+    "Source": [
+     "Webinar",
+     "Organic",
+     "Events",
+     "Referral",
+     "Newsletters",
+     "Ads",
+     "Churned",
+     "Upwork",
+     "ABM",
+     "Webinar",
+     "Sheett",
+     "instantly"
+    ],
+    "Sub source": [
+     "Calls",
+     "Linkedin",
+     "Upwork",
+     "Appstore Research",
+     "Webinar",
+     "Webinar - 19 Nov",
+     "Physical Event",
+     "Userinterviews",
+     "Supportdriven",
+     "Website",
+     "Website demo form",
+     "Marketing Campaigns",
+     "SupportHire",
+     "Customer Referral",
+     "Partner / Channel Referral",
+     "EXN",
+     "Grow",
+     "DTConnect",
+     "Storm King",
+     "Demo form filled",
+     "Upsell",
+     "Email",
+     "Dinners",
+     "DTCMVP",
+     "RB2B",
+     "Webinar - 8 Oct",
+     "UK Calls",
+     "Webinar - 20 Oct",
+     "Webinar 3",
+     "Meta",
+     "Instantly",
+     "Avani Dinner",
+     "Amplify",
+     "eTail Boston",
+     "GrowNY",
+     "SLC - IC Summit",
+     "NYC - Health and Beauty",
+     "Webinar - 8 Dec"
+    ],
+    "Lead Type": [
+     "MQL",
+     "SQL",
+     "Opp",
+     "Not sure",
+     "Irrelevant"
+    ],
+    "SDR Owner": [
+     "Manas",
+     "Alex"
+    ],
+    "Size of the customer": [
+     "<$5 million",
+     "$5 million - $10 million",
+     "$10 million - $50 million",
+     "$50 million - $500 million",
+     "$500 million+",
+     "Unable to determine",
+     "ICP",
+     "Non ICP"
+    ],
+    "Lead Stage": [
+     "New",
+     "In Progress",
+     "Positive Response",
+     "Meeting Booked",
+     "Meeting Done",
+     "Not Interested",
+     "Dormant",
+     "Tried Contacting",
+     "No Show - Meeting Booked",
+     "Irrelevant",
+     "Won",
+     "Cold/ Unresponsive",
+     "Wrong Person",
+     "Reschedule"
+    ]
+   },
+   "rows": [
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Acme Socks",
+     "Person name": "Ava Example",
+     "Designation": "Founder",
+     "Size of the customer": "$5 million - $10 million",
+     "LinkedIn": "https://www.linkedin.com/in/ava-example/",
+     "Phone": "+1 (512) 555-0101",
+     "Email": "ava@acme-socks.com",
+     "City": "Austin, TX",
+     "Create Date": {
+      "date": -20
+     },
+     "Lead Stage": "In Progress",
+     "Next Touch Date": {
+      "date": -3
+     },
+     "Call": 2,
+     "Email/ Linkedin": 1,
+     "Comments": "Website: acme-socks.com (Shopify)"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Bramble Tea Co",
+     "Person name": "Ben Sample",
+     "Designation": "Head of CX",
+     "Size of the customer": "<$5 million",
+     "LinkedIn": "https://www.linkedin.com/in/ben-sample",
+     "Phone": 5125550102,
+     "Email": "ben@brambletea.com",
+     "City": "Portland, Oregon",
+     "Create Date": {
+      "date": -10
+     },
+     "Lead Stage": "Tried Contacting",
+     "Next Touch Date": {
+      "date": 0
+     },
+     "Call": 1
+    },
+    {
+     "Source": "Events",
+     "Sub source": "Physical Event",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Cobalt Cycles",
+     "Person name": "Cara Test",
+     "Designation": "COO",
+     "Email": "cara@cobaltcycles.com",
+     "City": "London",
+     "Create Date": {
+      "text": -15
+     },
+     "Lead Stage": "New",
+     "Next Touch Date": {
+      "text": -1
+     },
+     "Comments": "Website: cobaltcycles.co.uk (Shopify, Gorgias)"
+    },
+    null,
+    {
+     "Source": "Referral",
+     "Sub source": "Customer Referral",
+     "Lead Type": "SQL",
+     "SDR Owner": "Manas",
+     "Company name": "Dune Candles",
+     "Person name": "Dana Sample",
+     "Designation": "Owner",
+     "Email": "dana.sample@gmail.com",
+     "City": "Miami",
+     "Create Date": {
+      "date": -7
+     },
+     "Lead Stage": "Positive Response",
+     "Next Touch Date": {
+      "date": -1
+     },
+     "Call": 3,
+     "Email/ Linkedin": 2,
+     "Comments": "met at Amplify"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Linkedin",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Ember Apparel",
+     "Person name": "Eli Placeholder",
+     "Designation": "VP Ecommerce",
+     "LinkedIn": "https://www.linkedin.com/in/eli-placeholder/",
+     "Email": "eli@emberapparel.com",
+     "City": "Denver, CO",
+     "Create Date": {
+      "date": -5
+     },
+     "Lead Stage": "In Progress",
+     "Next Touch Date": {
+      "date": 5
+     },
+     "Call": 1,
+     "Email/ Linkedin": 1
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Fern & Field",
+     "Person name": "Fay Example",
+     "Designation": "CEO",
+     "Email": "fay@fernandfield.com",
+     "City": "Boston",
+     "Create Date": {
+      "date": -30
+     },
+     "Lead Stage": "Not Interested",
+     "Next Touch Date": {
+      "date": -2
+     },
+     "Call": 4
+    },
+    {
+     "Source": "Ads",
+     "Sub source": "Meta",
+     "Lead Type": "Opp",
+     "SDR Owner": "Manas",
+     "Company name": "Garnet Goods",
+     "Person name": "Gus Sample",
+     "Designation": "Founder",
+     "Email": "gus@garnetgoods.com",
+     "City": "Seattle",
+     "Create Date": {
+      "date": -40
+     },
+     "Lead Stage": "Won",
+     "Next Touch Date": {
+      "date": -10
+     }
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Harbor Kids",
+     "Person name": "Hana Test",
+     "Designation": "Ops Manager",
+     "Email": "hana@harborkids.com",
+     "City": "Chicago",
+     "Create Date": {
+      "date": -3
+     },
+     "Lead Stage": "New"
+    },
+    {
+     "Source": "Webinar",
+     "Sub source": "Webinar - 8 Dec",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Iris Botanicals",
+     "Person name": "Ian Example",
+     "Designation": "Founder",
+     "Phone": "+44 20 7946 0958",
+     "Email": "ian@irisbotanicals.co.uk",
+     "City": "London",
+     "Create Date": {
+      "date": -6
+     },
+     "Lead Stage": "Meeting Booked",
+     "Meeting Date": {
+      "date": 2,
+      "format": "dd/MM/yyyy"
+     },
+     "Call": 2,
+     "Email/ Linkedin": 1
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas ",
+     "Company name": "Juniper Home",
+     "Person name": "June Sample",
+     "Designation": "Director",
+     "Email": "june@juniperhome.com",
+     "City": "Phoenix, AZ",
+     "Create Date": {
+      "date": -8
+     },
+     "Lead Stage": "Tried Contacting",
+     "Next Touch Date": {
+      "text": -2,
+      "pattern": "d/m/yyyy"
+     },
+     "Call": 1
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": 1906,
+     "Person name": "Kai Test",
+     "Designation": "Founder",
+     "Email": "kai@1906.shop",
+     "City": "Austin",
+     "Create Date": {
+      "date": -4
+     },
+     "Lead Stage": "In Progress",
+     "Next Touch Date": {
+      "date": -4,
+      "format": "0"
+     }
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Alex",
+     "Company name": "Lumen Pet Supply",
+     "Person name": "Leo Example",
+     "Designation": "CEO",
+     "LinkedIn": "https://www.linkedin.com/in/leo-example",
+     "Email": "leo@lumenpet.com",
+     "City": "Dallas, TX",
+     "Create Date": {
+      "date": -9
+     },
+     "Lead Stage": "In Progress",
+     "Next Touch Date": {
+      "date": 0
+     },
+     "Call": 2,
+     "Comments": "Website: lumenpet.com (Shopify)"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Alex",
+     "Company name": "Maple & Moss",
+     "Person name": "Mia Sample",
+     "Designation": "Founder",
+     "Email": "mia@mapleandmoss.com",
+     "City": "Toronto",
+     "Create Date": {
+      "date": -2
+     },
+     "Lead Stage": "New",
+     "Next Touch Date": {
+      "date": 3
+     }
+    },
+    null,
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Acme Socks",
+     "Person name": "Arlo Example",
+     "Designation": "Head of Support",
+     "Email": "arlo@acme-socks.com",
+     "City": "Austin, TX",
+     "Create Date": {
+      "date": -1
+     },
+     "Lead Stage": "New",
+     "Next Touch Date": {
+      "date": -1
+     }
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "Company name": "Nimbus Nutrition",
+     "Person name": "Nora Test",
+     "Email": "nora@nimbusnutrition.com",
+     "Lead Stage": "New"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Opal Outfitters",
+     "Person name": "Otto Sample",
+     "Designation": "Founder",
+     "Email": "otto@opaloutfitters.com",
+     "City": "Nashville",
+     "Create Date": {
+      "date": -12
+     },
+     "Lead Stage": "Wrong Person"
+    },
+    {
+     "Source": "Upwork",
+     "Sub source": "Upwork",
+     "Lead Type": "Not sure",
+     "SDR Owner": "Manas",
+     "Company name": "Pine Paper Co.",
+     "Person name": "Pia Example",
+     "Designation": "Owner",
+     "Phone": "+1 415 555 0144",
+     "Email": "pia@pinepaper.com, orders@pinepaper.com",
+     "City": "San Francisco",
+     "Create Date": {
+      "date": -11
+     },
+     "Lead Stage": "Dormant",
+     "Next Touch Date": {
+      "date": -6
+     },
+     "Email/ Linkedin": 1,
+     "Comments": "Website: pinepaper.com (Shopify)"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead Type": "MQL",
+     "SDR Owner": "Manas",
+     "Company name": "Quill Coffee",
+     "Person name": "Quinn Test",
+     "Designation": "Founder",
+     "Email": "quinn@quillcoffee.com",
+     "City": "Brooklyn, NY",
+     "Create Date": {
+      "date": -14
+     },
+     "Lead Stage": "Cold/ Unresponsive",
+     "Next Touch Date": {
+      "date": -1
+     },
+     "Comments": "=not a formula (typed with an apostrophe)"
+    }
+   ]
+  },
+  {
+   "name": "Nomenclature",
+   "gid": 380243393,
+   "maxRows": 100,
+   "maxCols": 5,
+   "headers": [
+    "Lead Type"
+   ],
+   "rows": [
+    {
+     "Lead Type": "MQL"
+    },
+    {
+     "Lead Type": "SQL"
+    },
+    {
+     "Lead Type": "Opp"
+    },
+    {
+     "Lead Type": "MQL"
+    },
+    {
+     "Lead Type": "Not sure"
+    }
+   ]
+  }
+ ]
+}

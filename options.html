@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospector settings</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="ui/base.css">
+<style>
+  body { background: var(--bg-soft); }
+  .page { max-width: 720px; margin: 0 auto; padding: 0 20px; }
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+  header.top .page { display: flex; align-items: center; gap: var(--gap); height: 52px; }
+  header.top img { width: 20px; height: 20px; }
+  main.page { display: grid; gap: 14px; padding-top: 20px; padding-bottom: 48px; }
+  footer.page { padding-bottom: 40px; }
+  .card { padding: 16px 18px; display: grid; gap: 12px; }
+  .card h2 { font-size: var(--fs-l); }
+  .lead { margin: -6px 0 0; color: var(--fg-mut); font-size: var(--fs-s); }
+  div.field { display: grid; gap: 4px; font-size: var(--fs-xs); color: var(--fg-mut); }
+  div.field > label, div.field > .label { font-weight: 500; }
+  .hint { font-size: var(--fs-xs); color: var(--fg-faint); }
+  .msg { font-size: var(--fs-xs); } .msg:empty { display: none; }
+  .msg.err, .err-text { color: var(--bad); } .msg.warn, .warn-text { color: var(--warn); }
+  .msg.info { color: var(--info); } .msg.ok, .ok-text { color: var(--ok); }
+  [aria-invalid="true"] { border-color: var(--bad) !important; }
+  textarea.code { font: var(--fs-s)/1.5 var(--mono); }
+  input.time { width: 116px; flex: none; }
+  .check { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); font-size: var(--fs); cursor: pointer; }
+  .check input { margin: 0; }
+  code { font: var(--fs-xs) var(--mono); padding: 1px 4px; border-radius: 4px; background: var(--bg-soft); border: 1px solid var(--line); color: var(--fg); }
+  .btn.primary kbd { color: inherit; border-color: currentColor; opacity: .75; }
+  details.card > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before { content: "\25B8"; color: var(--fg-faint); display: inline-block; transition: transform .15s; }
+  details.card[open] > summary::before { transform: rotate(90deg); }
+  details.card:not([open]) { gap: 0; }
+  ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+  ol.steps li { padding-left: 4px; } ol.steps .row { margin-top: 6px; }
+  .tpl-list .item { align-items: flex-start; }
+  .tpl-name { font-weight: 600; }
+  .tpl-ph { gap: 4px; justify-content: flex-end; max-width: 45%; }
+  .legend { gap: 6px; }
+  .sync { display: grid; gap: 2px; }
+  .split { display: flex; align-items: center; gap: var(--gap); }
+  .split > :first-child { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="page">
+    <img src="icons/48.png" alt="">
+    <h1>Prospector settings</h1>
+    <span class="grow"></span>
+    <span id="state" class="small muted" role="status" aria-live="polite"></span>
+    <button id="save" class="btn primary" type="button">Save <kbd id="saveKey">⌘S</kbd></button>
+  </div>
+</header>
+
+<main class="page">
+  <div id="saveBanner" class="banner bad" role="alert" hidden></div>
+
+  <details id="guide" class="card">
+    <summary><h2>Setup guide</h2><span class="small muted">Connect Prospector to your Tracker sheet. About 3 minutes, once.</span></summary>
+    <ol class="steps">
+      <li><b>Your sheets.</b> Paste your <b>Tracker sheet link</b> under Connection below (its tab must be named <code>Tracker</code>),
+        and a pipeline sheet if you want duplicate checks against it too.</li>
+      <li><b>Copy the script.</b> The copy already has your token and sheet IDs in it. Open
+        <a href="https://script.google.com/home/start" target="_blank" rel="noopener">script.google.com</a> with the Google account that can edit
+        the Tracker, click <b>New project</b>, replace the sample code with the copy and save (<span class="kbd-save">⌘S</span>).
+        <div class="row wrap"><button id="copyScript" class="btn sm" type="button">Copy the script</button><span id="copyScriptMsg" class="msg"></span></div></li>
+      <li><b>Deploy.</b> Click <b>Deploy &gt; New deployment</b>, choose the type <b>Web app</b>, set <b>Execute as: Me</b> and
+        <b>Who has access: Anyone</b>, then click <b>Deploy</b>. Anyone with the URL can call the script, but it refuses every request
+        without your token. Google then asks you to authorize: pick your account, then <b>Advanced &gt; Go to … (unsafe) &gt; Allow</b>.
+        The warning appears because the script is your own and not published.</li>
+      <li><b>Paste the URL.</b> Copy the <b>Web app URL</b> (it ends in <code>/exec</code>) into <b>Apps Script URL</b> below, click
+        <b>Save</b>, then <b>Test connection</b>. You should see “Connected: N dropdown lists read from the Tracker”.</li>
+    </ol>
+    <p class="hint">Changing the script later: Deploy &gt; Manage deployments &gt; Edit (pencil) &gt; Version: New version &gt; Deploy. The URL stays the same.</p>
+  </details>
+
+  <section class="card" id="connection">
+    <h2>Connection</h2>
+    <p class="lead">Prospector talks only to your own Apps Script web app. The script adds rows to the Tracker tab of
+      <a id="trackerLink" href="#" target="_blank" rel="noopener">your Tracker sheet</a> and, if you set one, reads a pipeline sheet for duplicate checks.</p>
+    <div class="field">
+      <label for="trackerUrl">Tracker sheet link</label>
+      <input id="trackerUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit" spellcheck="false" autocomplete="off" aria-describedby="trackerUrl-msg">
+      <div id="trackerUrl-msg" class="msg"></div>
+    </div>
+    <div class="field">
+      <label for="pipelineUrl">Pipeline sheet link <span class="muted">(optional, read only)</span></label>
+      <div class="row">
+        <input id="pipelineUrl" class="grow" type="url" placeholder="https://docs.google.com/spreadsheets/d/…/edit" spellcheck="false" autocomplete="off" aria-describedby="pipelineUrl-msg">
+        <input id="pipelineTab" type="text" placeholder="Tab (first if empty)" spellcheck="false" autocomplete="off" aria-label="Pipeline tab name">
+      </div>
+      <div id="pipelineUrl-msg" class="msg"></div>
+      <div id="pipelineTab-msg" class="msg"></div>
+    </div>
+    <div class="field">
+      <label for="endpoint">Apps Script URL</label>
+      <input id="endpoint" type="url" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false" autocomplete="off" aria-describedby="endpoint-msg">
+      <div id="endpoint-msg" class="msg"></div>
+    </div>
+    <div class="field">
+      <label for="token">Token</label>
+      <div class="row">
+        <input id="token" class="grow" type="password" spellcheck="false" autocomplete="off" aria-describedby="token-msg tokenNote">
+        <button id="showToken" class="btn sm" type="button" aria-pressed="false">Show</button>
+        <button id="copyToken" class="btn sm" type="button">Copy</button>
+        <button id="genToken" class="btn sm" type="button">Generate token</button>
+      </div>
+      <div class="hint">The same value as <code>TOKEN</code> in apps-script.gs. It is never included in exports.</div>
+      <div id="tokenNote" class="msg info"></div>
+      <div id="token-msg" class="msg"></div>
+    </div>
+    <div class="row wrap">
+      <button id="test" class="btn" type="button">Test connection</button>
+      <span class="small muted">Saves your settings first, then reads the Tracker's dropdown lists.</span>
+    </div>
+    <div id="testResult" class="banner" role="status" hidden></div>
+    <div class="split">
+      <div id="syncInfo" class="sync small muted"></div>
+      <button id="refreshIndex" class="btn sm ghost" type="button" title="Reload the list of companies and people already in the Tracker and Pipeline">Refresh duplicate check</button>
+    </div>
+  </section>
+
+  <section class="card" id="you">
+    <h2>You</h2>
+    <div class="grid2">
+      <div class="field">
+        <label for="owner">SDR Owner</label>
+        <input id="owner" list="owners" autocomplete="off" aria-describedby="owner-msg">
+        <datalist id="owners"></datalist>
+        <div id="owner-msg" class="msg"></div>
+      </div>
+      <div class="field">
+        <label for="me">Name used in templates <code>{me}</code></label>
+        <input id="me" autocomplete="off" aria-describedby="me-msg">
+        <div id="me-msg" class="msg"></div>
+      </div>
+    </div>
+    <div class="hint">SDR Owner is written to every row you log, exactly as typed here. Follow-ups and row updates only cover rows with this owner.</div>
+    <div class="field">
+      <label for="link">Booking link <code>{link}</code></label>
+      <input id="link" type="url" placeholder="https://calendly.com/…" spellcheck="false" autocomplete="off" aria-describedby="link-msg">
+      <div id="link-msg" class="msg"></div>
+    </div>
+  </section>
+
+  <section class="card" id="followups">
+    <h2>Follow-ups</h2>
+    <p class="lead">Your follow-ups are the Tracker rows where you are the SDR Owner and the Next Touch Date is today or earlier.</p>
+    <div class="field">
+      <div class="row wrap">
+        <label class="check"><input id="remind" type="checkbox"> Daily reminder at</label>
+        <input id="remindAt" class="time" type="time" aria-label="Reminder time" aria-describedby="remindAt-msg">
+      </div>
+      <div class="hint">A notification at this time says how many follow-ups are due. On a Mac, allow it in System Settings &gt; Notifications &gt; Google Chrome.</div>
+      <div id="remindAt-msg" class="msg"></div>
+    </div>
+    <div class="field">
+      <span class="label">Prospect calling hours (their local time, Monday to Friday)</span>
+      <div class="row">
+        <input id="callFrom" class="time" type="time" aria-label="Calling hours start" aria-describedby="callHours-msg">
+        <span class="muted">to</span>
+        <input id="callTo" class="time" type="time" aria-label="Calling hours end" aria-describedby="callHours-msg">
+      </div>
+      <div class="hint">The popup shows the prospect's local time and whether it is inside these hours.</div>
+      <div id="callHours-msg" class="msg"></div>
+    </div>
+  </section>
+
+  <section class="card" id="detection">
+    <h2>Detection</h2>
+    <label class="check"><input id="autoscan" type="checkbox"> Show the fit badge on the toolbar icon for every site</label>
+    <div class="hint">Prospector notices which scripts a site loads (for example cdn.shopify.com or gorgias.chat). It never runs code on the site.</div>
+    <div class="row wrap legend small">
+      <span class="pill fit">✓ Shopify store</span><span class="pill maybe">✓ Other store</span>
+      <span class="pill tracker">✓ or • Already in the Tracker or Pipeline</span><span class="pill dnc">! Do not contact</span>
+    </div>
+  </section>
+
+  <section class="card" id="templatesSec">
+    <div class="row"><h2 class="grow">Email templates</h2><button id="resetTpl" class="btn sm" type="button">Reset to defaults</button></div>
+    <p class="lead">Used by the Templates button in Gmail compose. Each template is a name line, an optional <code>Subject: …</code> line,
+      then the body. Put a line with only <code>===</code> between templates. Placeholders: <code>{first}</code> <code>{company}</code> <code>{me}</code> <code>{link}</code>.</p>
+    <textarea id="templates" class="code" rows="18" aria-describedby="templates-msg"></textarea>
+    <div class="row small muted"><span id="tplCount" class="grow"></span><span id="tplSize"></span></div>
+    <div id="templates-msg" class="msg"></div>
+    <div id="tplList" class="list tpl-list" aria-label="Templates found"></div>
+  </section>
+
+  <section class="card" id="dncSec">
+    <div class="row"><h2 class="grow">Do-not-contact</h2><span id="dncCount" class="small muted"></span></div>
+    <p class="lead">One email address or domain per line. A domain also covers its subdomains. Gmail warns before you write to these,
+      the badge turns red and quick-log refuses them. Entries are tidied when you save: “Jay &lt;Jay@Brand.com&gt;” becomes jay@brand.com
+      and https://www.brand.com/about becomes brand.com.</p>
+    <textarea id="dnc" class="code" rows="6" spellcheck="false" placeholder="jane@brand.com&#10;brand.com" aria-describedby="dnc-msg"></textarea>
+    <div id="dnc-msg" class="msg"></div>
+  </section>
+
+  <section class="card" id="notesSec">
+    <h2>Competitor notes</h2>
+    <p class="lead">One per line as <code>Helpdesk: note</code>. The popup shows the note when that helpdesk is found on a prospect's site.</p>
+    <textarea id="notes" class="code" rows="4" spellcheck="false" aria-describedby="notes-msg"></textarea>
+    <div id="notesKnown" class="hint"></div>
+    <div id="notes-msg" class="msg"></div>
+  </section>
+
+  <section class="card" id="shortcutsSec">
+    <div class="row"><h2 class="grow">Keyboard shortcuts</h2><button id="openShortcuts" class="btn sm" type="button">Change shortcuts</button></div>
+    <div id="shortcutList" class="list"></div>
+    <div class="hint">Chrome keeps these at chrome://extensions/shortcuts. If one shows “Not set”, another app or extension already uses it; pick a different one there.</div>
+  </section>
+
+  <section class="card" id="bulkSec">
+    <div class="split">
+      <div><h2>Bulk fit check</h2>
+        <p class="small muted">Paste up to 200 domains to see platform, helpdesk, fit, contacts and Tracker status in one table. Read-only.</p></div>
+      <a id="openBulk" class="btn" href="bulk.html" target="_blank" rel="noopener">Open bulk fit check</a>
+    </div>
+  </section>
+
+  <section class="card" id="dataSec">
+    <h2>Data</h2>
+    <div class="row wrap">
+      <button id="export" class="btn" type="button">Export settings</button>
+      <button id="import" class="btn" type="button">Import settings…</button>
+      <input id="importFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="hint">Export downloads a JSON file with your saved settings, without the token. Import loads a file into this page
+      (do-not-contact entries are added to yours); check the result, then Save.</div>
+    <div class="row wrap">
+      <button id="clearCache" class="btn danger" type="button">Clear cached data</button>
+      <label class="check small"><input id="clearDraft" type="checkbox"> Also clear the current prospect draft</label>
+    </div>
+    <div class="hint">Removes the cached Tracker lists, follow-ups, duplicate check, saved contacts, today's counters and detected sites.
+      Prospector fetches them again when needed. Settings stay.</div>
+    <div id="dataMsg" class="banner" role="status" hidden></div>
+  </section>
+</main>
+<footer class="page"><p class="xs faint" id="version"></p></footer>
+<script src="shared.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

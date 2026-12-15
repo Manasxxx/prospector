@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Gmail enforces Trusted Types; so does the mock, so any innerHTML from page scripts would fail loudly. -->
+<meta http-equiv="Content-Security-Policy" content="require-trusted-types-for 'script'">
+<title>Inbox - manas@example.com - Example Mail</title>
+<!--
+  Gmail mock for test/e2e/gmail.spec.js. Mirrors the long-stable Gmail structures gmail.js relies on:
+  compose/reply body div[contenteditable="true"][g_editable="true"]; recipient chips with data-hovercard-id + data-name;
+  input[name="subjectbox"]; thread messages .adn with span.gD[email][name] and div.a3s bodies; quoted text in
+  .gmail_quote or after "On ... wrote:" / "From: ... Sent:" lines; inbox rows tr.zA with [email] spans (decoys).
+  ?dark=1 renders a dark Gmail theme.
+-->
+<style>
+  body { margin: 0; font: 14px/20px Roboto, "Helvetica Neue", Arial, sans-serif; color: #1f1f1f; background: #f6f8fc; }
+  #app { display: flex; min-height: 100vh; }
+  [role="navigation"] { width: 200px; flex: none; padding: 12px 8px 12px 12px; }
+  .mock-new { display: inline-block; padding: 16px 22px; border-radius: 16px; background: #c2e7ff; font-weight: 500; }
+  .mock-nav { list-style: none; margin: 16px 0; padding: 0; }
+  .mock-nav li { padding: 4px 12px; border-radius: 0 16px 16px 0; }
+  .mock-nav li.on { background: #d3e3fd; font-weight: 600; }
+  [role="main"] { flex: 1; min-width: 0; margin: 8px 16px 8px 0; padding: 4px 0 420px; background: #fff; border-radius: 16px; }
+  table.F { width: 100%; border-collapse: collapse; }
+  tr.zA td { padding: 6px 16px; border-bottom: 1px solid #f1f3f4; white-space: nowrap; }
+  tr.zE td { font-weight: 600; }
+  .y2 { color: #5e5e5e; font-weight: 400; }
+  #thread { padding: 8px 24px; }
+  h2.hP { margin: 12px 0 8px; font-size: 22px; line-height: 28px; font-weight: 400; }
+  .adn { padding: 12px 0; border-bottom: 1px solid #eceff1; }
+  .gE { margin-bottom: 6px; }
+  .gD { font-weight: 600; }
+  .go { color: #5e5e5e; font-size: 12px; }
+  .a3s { font-size: 14px; }
+  .gmail_quote, .mock-quote { color: #5e5e5e; }
+  blockquote.gmail_quote { margin: 0 0 0 .8ex; padding-left: 1ex; border-left: 1px solid #ccc; }
+  .ip { margin-top: 16px; padding: 12px 16px; border-radius: 8px; box-shadow: 0 1px 3px rgba(60, 64, 67, .3); }
+  .Am { min-height: 120px; outline: none; font: small Arial, Helvetica, sans-serif; }
+  .dw { position: fixed; right: 16px; bottom: 0; z-index: 5; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 16px; }
+  .Hd { width: 500px; background: #fff; border-radius: 8px 8px 0 0; overflow: hidden;
+        box-shadow: 0 8px 10px 1px rgba(0, 0, 0, .14), 0 3px 14px 2px rgba(0, 0, 0, .12), 0 5px 5px -3px rgba(0, 0, 0, .2); }
+  .mock-head { display: flex; justify-content: space-between; padding: 10px 16px; background: #f2f6fc; font-weight: 500; }
+  .mock-row { display: flex; align-items: center; gap: 8px; margin: 0 16px; padding: 4px 0; border-bottom: 1px solid #f1f1f1; min-height: 32px; }
+  .mock-label { color: #5e5e5e; }
+  .mock-to { display: flex; flex-wrap: wrap; align-items: center; flex: 1; }
+  .afV { display: inline-flex; align-items: center; height: 24px; margin: 2px 4px 2px 0; padding: 0 10px; border: 1px solid #c4c7c5; border-radius: 12px; }
+  .agP { flex: 1; min-width: 60px; border: 0; outline: none; font: inherit; background: transparent; color: inherit; }
+  .aoT { width: 100%; padding: 6px 0; border: 0; outline: none; font: inherit; background: transparent; color: inherit; }
+  table.iN { width: 100%; border-collapse: collapse; }
+  table.iN td { padding: 8px 16px 0; }
+  .mock-foot { padding: 12px 16px; }
+  .mock-send { display: inline-block; padding: 8px 22px; border-radius: 18px; background: #0b57d0; color: #fff; font-weight: 500; }
+  html.dark body { background: #111; color: #e3e3e3; }
+  html.dark [role="main"] { background: #1e1e1e; }
+  html.dark .Hd { background: #2b2b2b; }
+  html.dark .mock-head { background: #3a3a3a; }
+  html.dark .mock-row, html.dark tr.zA td, html.dark .adn { border-color: #3c3c3c; }
+  html.dark .mock-new { background: #004a77; }
+  html.dark .mock-nav li.on { background: #004a77; }
+  html.dark .afV { border-color: #5f5f5f; }
+  html.dark .gmail_quote, html.dark .mock-quote, html.dark .go, html.dark .y2, html.dark .mock-label { color: #a8a8a8; }
+</style>
+</head>
+<body>
+<div id="app" class="nH">
+  <div role="navigation" class="aeN">
+    <div class="mock-new">Compose</div>
+    <ul class="mock-nav"><li class="on">Inbox</li><li>Starred</li><li>Sent</li><li>Drafts</li></ul>
+  </div>
+  <div role="main" class="nH bkK">
+    <!-- Inbox rows: decoys. They carry [email] like Gmail's, and must never be read as recipients. -->
+    <table class="F cf zt" id="inbox"><tbody>
+      <tr class="zA zE" id="row-1"><td class="yX xY"><span class="bA4"><span class="zF" email="decoy.person@decoyshop.com" name="Decoy Person" data-hovercard-id="decoy.person@decoyshop.com">Decoy Person</span></span></td><td class="xY a4W"><span class="bog">Quick question about returns</span> <span class="y2">- Do you support exchanges?</span></td></tr>
+      <tr class="zA" id="row-2"><td class="yX xY"><span class="bA4"><span class="yP" email="olivia.hart@harthome.com" name="Olivia Hart" data-hovercard-id="olivia.hart@harthome.com">Olivia Hart</span></span></td><td class="xY a4W"><span class="bog">Re: Product demo</span> <span class="y2">- Thursday works for us</span></td></tr>
+    </tbody></table>
+
+    <div class="nH if" id="thread">
+      <h2 class="hP">Intro follow-up</h2>
+      <div role="list">
+        <div role="listitem"><div class="adn ads" id="m1">
+          <div class="gE iv gt"><h3 class="iw"><span class="gD" email="jane.doe@acme-socks.com" name="Jane Doe" data-hovercard-id="jane.doe@acme-socks.com"><span>Jane Doe</span></span> <span class="go">&lt;jane.doe@acme-socks.com&gt;</span></h3></div>
+          <div class="ii gt"><div class="a3s aiL" id="b1"><div dir="ltr">Not interested. Please remove me from your list.<div><br></div><div>Jane</div></div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Mon, Dec 14, 2026 at 9:02 AM Manas &lt;manas@example.com&gt; wrote:<br></div><blockquote class="gmail_quote">Hi Jane, We resolve order-status tickets automatically. If you're not interested, tell me and I'll stop emailing.</blockquote></div></div></div>
+        </div></div>
+        <div role="listitem"><div class="adn ads" id="m2">
+          <div class="gE iv gt"><h3 class="iw"><span class="gD" email="priya@example.com" name="Priya Shah"><span>Priya Shah</span></span> <span class="go">&lt;priya@example.com&gt;</span></h3></div>
+          <div class="ii gt"><div class="a3s aiL" id="b2"><div dir="ltr">Not interested in the offsite lunch? Remove me from the list if so and I'll plan around you.</div></div></div>
+        </div></div>
+        <div role="listitem"><div class="adn ads" id="m3">
+          <div class="gE iv gt"><h3 class="iw"><span class="gD" email="noreply@shopify.com" name="Shopify"><span>Shopify</span></span> <span class="go">&lt;noreply@shopify.com&gt;</span></h3></div>
+          <div class="ii gt"><div class="a3s aiL" id="b3"><table><tr><td>Your weekly store digest is ready.</td></tr><tr><td>Not interested anymore? Unsubscribe me from these emails or manage preferences.</td></tr></table></div></div>
+        </div></div>
+        <div role="listitem"><div class="adn ads" id="m4">
+          <div class="gE iv gt"><h3 class="iw"><span class="gD" email="tom@brewco.com" name="Tom Baker"><span>Tom Baker</span></span> <span class="go">&lt;tom@brewco.com&gt;</span></h3></div>
+          <div class="ii gt"><div class="a3s aiL" id="b4"><div dir="ltr">Sounds good, let's talk Tuesday at 10am ET.</div><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Mon, Dec 14, 2026 at 9:05 AM Manas &lt;manas@example.com&gt; wrote:<br></div><blockquote class="gmail_quote">Just reply "remove me" and I'll stop emailing.</blockquote></div></div></div>
+        </div></div>
+        <div role="listitem"><div class="adn ads" id="m5">
+          <div class="gE iv gt"><h3 class="iw"><span class="gD" email="lisa.wong@gmail.com" name="Lisa Wong"><span>Lisa Wong</span></span> <span class="go">&lt;lisa.wong@gmail.com&gt;</span></h3></div>
+          <div class="ii gt"><div class="a3s aiL" id="b5"><p>Thanks Manas, passing this to our ops lead.</p><p class="mock-quote">From: Manas &lt;manas@example.com&gt;<br>Sent: Monday, December 14, 2026 9:10 AM<br>To: Lisa Wong<br>Subject: Our product for Lisa's Bakes<br><br>If you're not interested, tell me and I'll stop emailing.</p></div></div>
+        </div></div>
+        <div role="listitem"><div class="adn ads" id="m6">
+          <div class="gE iv gt"><h3 class="iw"><span class="gD" email="sara@glowskin.com" name="Sara Lopez"><span>Sara Lopez</span></span> <span class="go">&lt;sara@glowskin.com&gt;</span></h3></div>
+          <div class="ii gt"><div class="a3s aiL" id="b6">Yes, let's find a time next week.<br><br>On Mon, Dec 14, 2026 at 9:12 AM Manas &lt;manas@example.com&gt; wrote:<br>&gt; Not interested? Just say so and I'll stop emailing.</div></div>
+        </div></div>
+        <div role="listitem"><div class="adn ads" id="m7">
+          <div class="gE iv gt"><h3 class="iw"><span class="gD" email="ben@glowskin.com" name="Ben Ortiz"><span>Ben Ortiz</span></span> <span class="go">&lt;ben@glowskin.com&gt;</span></h3></div>
+          <div class="ii gt"><div class="a3s aiL" id="b7"><div dir="ltr">Looping in on this thread, I run CX at Glow Skin.</div></div></div>
+        </div></div>
+      </div>
+
+      <!-- Inline reply: no chips, no subject box. Its recipient is unknown on purpose. -->
+      <div class="ip adB" id="reply-area"><div class="M9"><table class="iN"><tbody><tr><td><div class="Ap"><div class="Ar Au"><div id="reply-editor" class="Am Al editable LW-avf" contenteditable="true" g_editable="true" role="textbox" aria-label="Message Body" tabindex="1"><br><div class="gmail_quote"><div dir="ltr" class="gmail_attr">On Tue, Dec 15, 2026 at 9:14 AM Sara Lopez &lt;sara@glowskin.com&gt; wrote:<br></div><blockquote class="gmail_quote">Yes, let's find a time next week. (Your last note still said {company}, by the way.)</blockquote></div></div></div></div></td></tr></tbody></table></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Pop-out compose window -->
+<div class="dw" id="compose-root">
+  <div class="nH Hd" role="dialog" aria-label="New Message" id="compose">
+    <div class="mock-head"><span class="aYF">New Message</span><span aria-hidden="true">_ &#x2922; &#x2715;</span></div>
+    <div class="aoD hl mock-row"><span class="mock-label">To</span>
+      <div class="mock-to" name="to">
+        <div class="afV" data-hovercard-id="mark.smith@brightbrew.co" data-name="Mark Smith"><span class="akl">Mark Smith</span></div>
+        <div class="afV" data-hovercard-id="ravi@example.com" data-name="Ravi Kumar"><span class="akl">Ravi Kumar</span></div>
+        <input class="agP aFw" aria-label="To recipients">
+      </div>
+    </div>
+    <div class="aoD az6 mock-row"><input name="subjectbox" class="aoT" placeholder="Subject" aria-label="Subject"></div>
+    <table class="iN"><tbody><tr><td><div class="Ap"><div class="Ar Au"><div id="compose-editor" class="Am Al editable" contenteditable="true" g_editable="true" role="textbox" aria-label="Message Body" tabindex="1"><div><br></div><div><br></div><span class="gmail_signature_prefix">-- </span><br><div dir="ltr" class="gmail_signature">Manas<br>SDR, Example Co</div></div></div></div></td></tr></tbody></table>
+    <div class="btC mock-foot"><div class="T-I aoO mock-send" role="button">Send</div></div>
+  </div>
+</div>
+
+<!-- Another compose window, as Gmail renders it (see mockOpenCompose) -->
+<template id="compose-tpl"><div class="nH Hd" role="dialog" aria-label="New Message">
+  <div class="mock-head"><span class="aYF">New Message</span><span aria-hidden="true">_ &#x2922; &#x2715;</span></div>
+  <div class="aoD hl mock-row"><span class="mock-label">To</span><div class="mock-to"><input class="agP aFw" aria-label="To recipients"></div></div>
+  <div class="aoD az6 mock-row"><input name="subjectbox" class="aoT" placeholder="Subject" aria-label="Subject"></div>
+  <table class="iN"><tbody><tr><td><div class="Ap"><div class="Ar Au"><div class="Am Al editable" contenteditable="true" g_editable="true" role="textbox" aria-label="Message Body" tabindex="1"><div><br></div><div><br></div><span class="gmail_signature_prefix">-- </span><br><div dir="ltr" class="gmail_signature">Manas<br>SDR, Example Co</div></div></div></div></td></tr></tbody></table>
+  <div class="btC mock-foot"><div class="T-I aoO mock-send" role="button">Send</div></div>
+</div></template>
+
+<script>
+(() => {
+  if (/[?&]dark\b/.test(location.search)) document.documentElement.classList.add('dark');
+  // What "Gmail" rendered, snapshotted before the content script runs (document_idle): proves it never edits by itself.
+  const html = s => document.querySelector(s).innerHTML;
+  window.mockOriginal = { compose: html('#compose-editor'), reply: html('#reply-editor'), bodies: [...document.querySelectorAll('.a3s')].map(b => b.innerHTML) };
+
+  // Opens another compose window: mockOpenCompose({to: [[email, name]], cc: [[email, name]], fields: true, text: 'first line'}).
+  // fields: true wraps chips in [name="to"] / [name="cc"] rows; otherwise To and Cc chips are indistinguishable.
+  let n = 1;
+  window.mockOpenCompose = ({ to = [], cc = [], fields = false, text = '' } = {}) => {
+    const node = document.getElementById('compose-tpl').content.firstElementChild.cloneNode(true);
+    const id = 'compose-' + (++n);
+    node.id = id;
+    node.querySelector('.Am').id = id + '-editor';
+    const chip = ([email, name]) => {
+      const c = document.createElement('div');
+      c.className = 'afV';
+      c.setAttribute('data-hovercard-id', email);
+      if (name) c.setAttribute('data-name', name);
+      const s = document.createElement('span');
+      s.className = 'akl';
+      s.textContent = name || email;
+      c.append(s);
+      return c;
+    };
+    const toRow = node.querySelector('.mock-to');
+    to.forEach(r => toRow.insertBefore(chip(r), toRow.lastElementChild));
+    if (fields) toRow.setAttribute('name', 'to');
+    if (cc.length) {
+      const row = document.createElement('div');
+      row.className = 'aoD mock-row';
+      const label = document.createElement('span');
+      label.className = 'mock-label';
+      label.textContent = 'Cc';
+      const box = document.createElement('div');
+      box.className = 'mock-to';
+      if (fields) box.setAttribute('name', 'cc');
+      cc.forEach(r => box.append(chip(r)));
+      row.append(label, box);
+      toRow.parentNode.after(row);
+    }
+    if (text) node.querySelector('.Am').firstElementChild.textContent = text;
+    document.getElementById('compose-root').append(node);
+    return id;
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk fit check · Prospector</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="ui/base.css">
+<style>
+  body { background: var(--bg-soft); }
+  .page { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+  header.top { background: var(--bg); border-bottom: 1px solid var(--line); }
+  header.top .page { display: flex; align-items: center; gap: var(--gap); height: 52px; }
+  header.top img { width: 20px; height: 20px; }
+  main.page { display: grid; gap: 14px; padding-top: 20px; padding-bottom: 48px; }
+  .card { padding: 16px 18px; display: grid; gap: 12px; }
+  .lead { margin: 0; color: var(--fg-mut); font-size: var(--fs-s); }
+  textarea#input { font: var(--fs-s)/1.5 var(--mono); min-height: 120px; }
+  .btn.primary kbd { color: inherit; border-color: currentColor; opacity: .75; }
+  .bar { width: 180px; height: 6px; flex: none; border-radius: var(--r-pill); background: var(--bg-soft); border: 1px solid var(--line); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .table-wrap { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+  table.data { min-width: 960px; }
+  table.data th { white-space: nowrap; position: sticky; top: 0; background: var(--bg); }
+  table.data td { overflow-wrap: break-word; }
+  table.data .pill { white-space: nowrap; }
+  table.data td:first-child { min-width: 150px; }
+  table.data .num { width: 32px; color: var(--fg-faint); }
+  tr.queued td, tr.skipped td { color: var(--fg-faint); }
+  .cell-list { display: grid; gap: 2px; }
+  .err-text { color: var(--bad); } .ok-text { color: var(--ok); }
+  th button.sort { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+  th button.sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  th button.sort .arrow { color: var(--fg-faint); }
+  th button.sort[aria-pressed="true"] .arrow { color: var(--accent); }
+  .empty { padding: 28px 0; text-align: center; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="page">
+    <img src="icons/48.png" alt="">
+    <h1>Bulk fit check</h1>
+    <span class="grow"></span>
+    <a id="openSettings" class="btn sm ghost" href="options.html">Settings</a>
+  </div>
+</header>
+
+<main class="page">
+  <section class="card">
+    <p class="lead">Paste domains or website addresses, one per line (up to 200), or import a .txt or .csv file. Prospector opens each homepage from your browser,
+      without your cookies, and reads platform, helpdesk, contacts and Tracker status. Nothing is written to any sheet.</p>
+    <textarea id="input" rows="8" spellcheck="false" aria-label="Domains, one per line" placeholder="acme.com&#10;https://www.brand.co.uk/collections/all&#10;jane@another-brand.com"></textarea>
+    <div class="row wrap">
+      <span id="parseInfo" class="small muted grow" role="status"></span>
+      <button id="importBtn" class="btn" type="button" title="Load domains from a .txt or .csv file">Import file…</button>
+      <input id="importFile" type="file" accept=".txt,.csv,.tsv,text/plain,text/csv" hidden>
+      <button id="stop" class="btn" type="button" disabled>Stop</button>
+      <button id="run" class="btn primary" type="button" disabled>Run <kbd id="runKey">⌘↵</kbd></button>
+    </div>
+  </section>
+
+  <section class="card" id="results" hidden>
+    <div class="row wrap">
+      <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="barFill"></i></div>
+      <span id="progress" class="small muted grow" role="status" aria-live="polite"></span>
+      <button id="copyTsv" class="btn sm" type="button">Copy as TSV</button>
+      <button id="downloadCsv" class="btn sm" type="button">Download CSV</button>
+    </div>
+    <div id="trackerNote" class="banner info" hidden></div>
+    <div id="copyMsg" class="banner ok" role="status" hidden></div>
+    <div class="table-wrap">
+      <table class="data" id="table">
+        <thead>
+          <tr>
+            <th class="num">#</th><th>Domain</th><th>Company</th><th>Platform</th><th>Helpdesk</th>
+            <th><button id="sortFit" class="sort" type="button" aria-pressed="false" title="Sort by fit">Fit <span class="arrow">↕</span></button></th>
+            <th>Emails</th><th>Phones</th><th>In Tracker</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="shared.js"></script>
+<script src="bulk.js"></script>
+</body>
+</html>

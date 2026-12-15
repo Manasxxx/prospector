@@ -1,0 +1,150 @@
+{
+ "about": "Synthetic Pipeline (read only) for unit tests and test/mock-backend.js. All names are made up.",
+ "sheets": [
+  {
+   "name": "Pipeline",
+   "gid": 2018631989,
+   "maxRows": 500,
+   "maxCols": 35,
+   "headers": [
+    "Source",
+    "Sub source",
+    "Lead stage",
+    "Sales AE",
+    "Company name",
+    "Domains",
+    "Industry",
+    "Size of the customer",
+    "Category",
+    "Person name",
+    "Designation",
+    "Work Email",
+    "Phone",
+    "LinkedIn",
+    "City",
+    "Create Date",
+    "Deal Stage",
+    "Probability",
+    "ARR",
+    "Estimated closing month",
+    "2nd call",
+    "2nd call date",
+    "Competitors",
+    "Objection",
+    "Fathom/Recording",
+    "Incentive",
+    "Comments"
+   ],
+   "formats": {
+    "Create Date": "dd/MM/yyyy"
+   },
+   "rows": [
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead stage": "SQL",
+     "Sales AE": "Riya Sample",
+     "Company name": "Fjord Outdoor",
+     "Domains": "https://www.fjordoutdoor.com/",
+     "Industry": "Outdoor",
+     "Person name": "Finn Example",
+     "Designation": "Head of CX",
+     "Work Email": "finn@fjordoutdoor.com",
+     "LinkedIn": "https://www.linkedin.com/in/finn-example/",
+     "City": "Oslo",
+     "Create Date": {
+      "date": -20
+     },
+     "Deal Stage": "Demo Done",
+     "Probability": {
+      "value": 0.3,
+      "format": "0%"
+     },
+     "ARR": {
+      "value": 24000,
+      "format": "\"$\"#,##0"
+     },
+     "Estimated closing month": "Jan 2027"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead stage": "SQL",
+     "Sales AE": "Sam Placeholder",
+     "Company name": "Glow Theory",
+     "Domains": "glowtheory.co",
+     "Industry": "Beauty",
+     "Person name": "Gia Sample",
+     "Designation": "Founder",
+     "Work Email": "gia@glowtheory.co",
+     "City": "Los Angeles",
+     "Create Date": {
+      "date": -15
+     },
+     "Deal Stage": "Proposal Sent"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead stage": "SQL",
+     "Sales AE": "Riya Sample",
+     "Company name": "Harbor Home Goods",
+     "Domains": "harborhome.com/",
+     "Person name": "Hal Test",
+     "Create Date": {
+      "date": -9
+     },
+     "Deal Stage": "Discovery"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead stage": "SQL",
+     "Sales AE": "Sam Placeholder",
+     "Company name": "Kestrel Coffee, Inc.",
+     "Domains": "kestrelcoffee.com",
+     "Person name": "Kit Example",
+     "Work Email": "kit@kestrelcoffee.com",
+     "Deal Stage": "Negotiation",
+     "Phone": {
+      "value": 13125550123,
+      "format": "0"
+     }
+    },
+    null,
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead stage": "SQL",
+     "Sales AE": "Riya Sample",
+     "Company name": "Indigo Labs",
+     "Domains": "TBD",
+     "Person name": "Ivy Test",
+     "Deal Stage": "Closed Lost"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead stage": "SQL",
+     "Sales AE": "Sam Placeholder",
+     "Company name": "Jade Jewelry",
+     "Domains": "jadejewelry.com, jadejewelry.co.uk",
+     "Person name": "Jo Sample",
+     "Work Email": "jo@gmail.com",
+     "Deal Stage": "Closed Won"
+    },
+    {
+     "Source": "Organic",
+     "Sub source": "Calls",
+     "Lead stage": "SQL",
+     "Sales AE": "Riya Sample",
+     "Company name": "Lumen Pet Supply",
+     "Domains": "lumenpet.com",
+     "Person name": "Leo Example",
+     "Work Email": "leo@lumenpet.com",
+     "Deal Stage": "Demo Done"
+    }
+   ]
+  }
+ ]
+}

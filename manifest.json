@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Prospector",
+  "version": "1.1.0",
+  "description": "Fit-check D2C prospects, log them to a Google Sheet, Gmail templates, follow-ups and a do-not-contact guard.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "scripting", "webRequest", "notifications", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "bg.js" },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Prospector",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png" }
+  },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "options_page": "options.html",
+  "content_scripts": [{
+    "matches": ["https://mail.google.com/*"],
+    "js": ["shared.js", "gmail.js"],
+    "css": ["gmail.css"],
+    "run_at": "document_idle"
+  }],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Ctrl+Shift+K", "mac": "Command+Shift+K" },
+      "description": "Open Prospector"
+    },
+    "quick-log": {
+      "suggested_key": { "default": "Ctrl+Shift+L", "mac": "Command+Shift+L" },
+      "description": "Log the current draft to the Tracker"
+    }
+  }
+}

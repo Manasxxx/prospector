@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Prospector</title>
+<link rel="stylesheet" href="ui/base.css">
+<style>
+  /* Popup layout only. Colors, radii and fonts come from ui/base.css tokens. */
+  html, body { width: 380px; height: 600px; overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  svg.i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+  /* Tab also stops on the date picker button inside the input, where the input itself is not :focus: ring the field. */
+  input[type=date]:focus-within { border-color: var(--accent); background: var(--bg); box-shadow: 0 0 0 3px var(--accent-soft); }
+  input[type=date]::-webkit-calendar-picker-indicator { border-radius: 3px; cursor: pointer; }
+  input[type=date]::-webkit-calendar-picker-indicator:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .offscreen { position: fixed; left: -9999px; top: 0; opacity: 0; }
+
+  /* Header, setup banner, view tabs */
+  .top { flex: none; padding: 9px 10px 9px 14px; gap: 8px; }
+  .top h1 { flex: none; }
+  #stats { text-align: right; font-variant-numeric: tabular-nums; }
+  .setup { flex: none; margin: 0 14px 8px; }
+  .tabs { flex: none; display: flex; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--line); }
+  .tabs [role=tab] { display: inline-flex; align-items: center; gap: 6px; margin-bottom: -1px; padding: 6px 6px 8px;
+    font: 500 var(--fs-s)/1.2 var(--font); color: var(--fg-mut); background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
+  .tabs [role=tab]:hover { color: var(--fg); }
+  .tabs [role=tab][aria-selected=true] { color: var(--fg); border-bottom-color: var(--accent); }
+  .count { min-width: 18px; padding: 1px 6px; border-radius: var(--r-pill); font-size: var(--fs-xs); text-align: center;
+    color: var(--accent); background: var(--accent-soft); font-variant-numeric: tabular-nums; }
+  .count:empty { display: none; }
+
+  main { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .section:last-child { border-bottom: 0; }
+  .banner { align-items: flex-start; line-height: 1.4; }
+  .banner > svg.i { margin-top: 1px; }
+  .banner .msg { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+  .banner .msg b { font-weight: 600; }
+  .banner .line1 { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+  .banner .acts { display: flex; gap: 6px; flex: none; align-items: center; }
+  .banner .msg > .acts { margin-top: 5px; }
+  .banner .line1 > .acts { margin: -2px 0; }
+  .banner .btn.sm { padding: 3px 8px; }
+  .banner .icon-btn { width: 22px; height: 22px; color: inherit; }
+
+  /* Site card */
+  .site { display: grid; gap: 7px; }
+  .site-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .host { font-weight: 600; min-width: 0; }
+  .site-head .pill { flex: none; margin-left: auto; }
+  .meta { font-size: var(--fs-s); color: var(--fg); min-width: 0; }
+  .meta .k, .meta .sep { color: var(--fg-faint); }
+  .clock { display: flex; align-items: center; gap: 6px; font-size: var(--fs-s); color: var(--fg-mut); }
+  .clock .good { color: var(--ok); font-weight: 500; }
+  .clock .off { color: var(--warn); }
+  .skeleton { height: 38px; border-radius: var(--r-s); background: var(--bg-soft); }
+  .person { display: grid; gap: 1px; min-width: 0; }
+  .person b { font-weight: 600; }
+  .notes { display: grid; gap: 4px; }
+  .note { font-size: var(--fs-s); color: var(--fg-mut); padding-left: 8px; border-left: 2px solid var(--line-strong); overflow-wrap: anywhere; }
+  .note b { color: var(--fg); font-weight: 600; }
+  .contacts { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .contact { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--bg-soft); }
+  .contact:hover { border-color: var(--line-strong); }
+  .contact.on { border-color: var(--accent); background: var(--accent-soft); }
+  .contact .use { display: block; min-width: 0; max-width: 260px; padding: 1px 2px 1px 9px; border: 0; background: none;
+    font: var(--fs-s)/1.5 var(--font); color: var(--fg); cursor: pointer; border-radius: var(--r-pill); text-align: left; }
+  .contact .cp { width: 21px; height: 20px; border-radius: var(--r-pill); }
+  .contact .cp svg.i { width: 12px; height: 12px; }
+
+  /* Draft */
+  .draft-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .draft-banners { display: grid; gap: 6px; }
+  .draft-banners:has(> :not([hidden])) { margin-bottom: 8px; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
+  .form .full { grid-column: 1 / -1; }
+  .form label.field { min-width: 0; }
+  .form input, .form select { padding-top: 5px; padding-bottom: 5px; min-width: 0; }
+  .form textarea { min-height: 52px; }
+  .form [aria-invalid=true] { border-color: var(--warn); }
+  .nextwrap { display: grid; gap: 3px; }
+  .next-row { display: flex; align-items: center; gap: 4px; }
+  .next-row input { flex: 1; }
+  .next-row .btn { padding: 5px 7px; font-size: var(--fs-xs); }
+  .site-hint { display: flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--fg-faint); min-width: 0; margin-top: -2px; }
+  .site-hint .icon-btn { width: 20px; height: 20px; }
+  .site-hint svg.i { width: 11px; height: 11px; }
+
+  /* Footer actions */
+  footer { flex: none; display: grid; gap: 8px; padding: 10px 14px 12px; border-top: 1px solid var(--line); background: var(--bg); }
+  #result:empty { display: none; }
+  #result .progress { font-size: var(--fs-s); color: var(--fg-mut); }
+  .actions { display: flex; gap: 8px; }
+  .actions #log { flex: 1; }
+  .btn.primary kbd { color: inherit; border-color: currentColor; opacity: .75; }
+  .btn[aria-busy=true] { cursor: progress; }
+
+  /* Follow-ups */
+  .due-head { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  #dueStatus { text-align: right; }
+  .due-item { display: grid; gap: 3px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .due-item:last-child { border-bottom: 0; }
+  .due-l1, .due-l2 { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .due-co { font-weight: 600; flex: 0 1 auto; min-width: 0; }
+  .due-person { color: var(--fg-mut); flex: 1 1 0; min-width: 0; }
+  .due-date { flex: none; font-size: var(--fs-s); color: var(--fg-mut); font-variant-numeric: tabular-nums; }
+  .due-date.overdue { color: var(--bad); font-weight: 600; }
+  .due-info { flex: 1; min-width: 0; font-size: var(--fs-s); color: var(--fg-mut); }
+  .due-info .sep { color: var(--fg-faint); }
+  .due-time.good { color: var(--ok); }
+  .due-time.off { color: var(--fg-faint); }
+  .due-acts { display: flex; align-items: center; gap: 1px; flex: none; }
+  .due-acts .icon-btn[aria-disabled=true] { visibility: hidden; }
+  .due-acts .icon-btn { width: 24px; height: 24px; }
+  .due-l1 .due-acts { margin: -3px -4px -3px 0; }
+  .due-l2 .btn.sm { padding: 3px 5px 3px 8px; font-size: var(--fs-xs); }
+  .due-l2 .btn.sm svg.i { width: 12px; height: 12px; }
+  .due-item.done .due-l1, .due-item.done .due-info { opacity: .55; }
+  .outcomes { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 3px; }
+  .outcomes .btn.sm { padding: 4px 8px; }
+  .askdate { display: flex; align-items: flex-end; gap: 6px; padding-top: 3px; }
+  .askdate label.field { flex: 1; }
+  .askdate input { padding-top: 4px; padding-bottom: 4px; }
+  .due-note { display: flex; align-items: center; gap: 5px; font-size: var(--fs-xs); color: var(--fg-mut); }
+  .due-note.ok { color: var(--ok); }
+  .due-note.bad { color: var(--bad); }
+  .due-note svg.i { width: 12px; height: 12px; }
+  .empty { padding: 28px 8px; text-align: center; color: var(--fg-mut); font-size: var(--fs-s); display: grid; gap: 10px; justify-items: center; }
+</style>
+<script src="shared.js"></script>
+<script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header class="top row">
+    <h1>Prospector</h1>
+    <span id="stats" class="xs muted grow ellipsis" title="Today"></span>
+    <button id="settings" class="icon-btn" type="button" title="Settings" aria-label="Settings" data-icon="gear"></button>
+  </header>
+
+  <div id="setup" class="banner info setup" role="note" hidden>
+    <span class="msg"><b>Connect your Tracker in Settings</b><span>Logging and follow-ups need it. Drafts, copy and site checks work without it.</span></span>
+    <span class="acts"><button id="setupBtn" class="btn sm" type="button" title="Open Prospector settings">Settings</button></span>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tabProspect" aria-selected="true" aria-controls="viewProspect" title="Site check and draft prospect">Prospect</button>
+    <button type="button" role="tab" id="tabDue" aria-selected="false" aria-controls="viewDue" tabindex="-1" title="Follow-ups due today and overdue">Follow-ups <span id="dueCount" class="count"></span></button>
+  </nav>
+
+  <main id="main">
+    <div id="viewProspect" role="tabpanel" aria-labelledby="tabProspect">
+      <section id="site" class="section site" aria-label="This tab">
+        <div id="siteBody"><div class="skeleton" aria-label="Reading this tab"></div></div>
+        <div id="store" class="meta ellipsis" hidden></div>
+        <div id="clock" class="clock" hidden></div>
+        <div id="siteMatch" hidden></div>
+        <div id="siteDnc" hidden></div>
+        <div id="notes" class="notes" hidden></div>
+        <div id="contacts" class="contacts" hidden></div>
+      </section>
+
+      <section id="draft" class="section" aria-label="Draft prospect">
+        <div class="draft-head"><h3 class="grow" title="Saved as you type">Draft</h3></div>
+        <div class="draft-banners">
+          <div id="offer" hidden></div>
+          <div id="draftMatch" hidden></div>
+          <div id="draftDnc" hidden></div>
+        </div>
+        <div class="form">
+          <label class="field">Company<input id="f-company" data-k="company" type="text" autocomplete="off" placeholder="Brand name"></label>
+          <label class="field">Person<input id="f-person" data-k="person" type="text" autocomplete="off" placeholder="Full name"></label>
+          <label class="field">Title<input id="f-designation" data-k="designation" type="text" autocomplete="off" placeholder="Head of CX"></label>
+          <label class="field">Email<input id="f-email" data-k="email" type="email" autocomplete="off" spellcheck="false" placeholder="name@brand.com"></label>
+          <label class="field">Phone<input id="f-phone" data-k="phone" type="tel" autocomplete="off" spellcheck="false" placeholder="+1 555 010 0000"></label>
+          <label class="field">LinkedIn<input id="f-linkedin" data-k="linkedin" type="url" autocomplete="off" spellcheck="false" placeholder="linkedin.com/in/…"></label>
+          <label class="field">City<input id="f-city" data-k="city" type="text" autocomplete="off" placeholder="Austin, TX"></label>
+          <label class="field">Size<select id="f-size" data-k="size"></select></label>
+          <label class="field">Source<select id="f-source" data-k="source"></select></label>
+          <label class="field">Sub source<select id="f-subsource" data-k="subsource"></select></label>
+          <label class="field">Lead type<select id="f-leadType" data-k="leadType"></select></label>
+          <label class="field">Stage<select id="f-stage" data-k="stage"></select></label>
+          <div class="nextwrap full">
+            <label class="field" for="f-next">Next touch</label>
+            <div class="next-row">
+              <input id="f-next" data-k="next" type="date">
+              <button type="button" class="btn" data-next="1d" title="Next business day">+1d</button>
+              <button type="button" class="btn" data-next="3d" title="In 3 business days">+3d</button>
+              <button type="button" class="btn" data-next="1w" title="In one week">+1w</button>
+            </div>
+          </div>
+          <label class="field full">Comments<textarea id="f-comments" data-k="comments" rows="2" placeholder="Notes for the Tracker"></textarea></label>
+          <div id="siteHint" class="site-hint full" hidden></div>
+        </div>
+      </section>
+    </div>
+
+    <div id="viewDue" role="tabpanel" aria-labelledby="tabDue" hidden>
+      <section class="section">
+        <div class="due-head">
+          <h3 class="grow">Due today and overdue</h3>
+          <span id="dueStatus" class="xs faint ellipsis"></span>
+          <button id="dueRefresh" class="icon-btn" type="button" title="Refresh follow-ups" aria-label="Refresh follow-ups" data-icon="refresh"></button>
+        </div>
+        <div id="dueList" class="list" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="footer">
+    <div id="result" role="status" aria-live="polite"></div>
+    <div class="actions">
+      <button id="log" class="btn primary" type="button" title="Log this draft to the Tracker (⌘Enter)"><span id="logLabel">Log to Tracker</span><kbd>⌘↵</kbd></button>
+      <button id="copy" class="btn" type="button" title="Copy a one-line summary of the draft (⌘⇧C)">Copy summary</button>
+      <button id="clear" class="btn ghost" type="button" title="Start a new draft">Clear</button>
+    </div>
+  </footer>
+</body>
+</html>

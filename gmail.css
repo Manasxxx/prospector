@@ -1,0 +1,68 @@
+/* Prospector in Gmail: the bar above each compose body, its Templates menu, and the bars above opened messages.
+   Colors are the ui/base.css tokens (light, and dark for Gmail's dark themes via .pgx-dark). Every rule is scoped
+   to .pgx nodes, so Gmail's own styles are never touched. */
+.pgx {
+  --pgx-fg: #16181d; --pgx-mut: #5f6672; --pgx-bg: #ffffff; --pgx-hover: #eef0f3; --pgx-line: #c9ced6;
+  --pgx-accent: #2f5bea; --pgx-ok: #1a7f37; --pgx-bad: #c62828; --pgx-bad-soft: #fdecec;
+  --pgx-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 12px rgba(16, 24, 40, .14);
+  font: 400 12px/18px "Google Sans", Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  letter-spacing: normal; text-align: left; text-transform: none; box-sizing: border-box; -webkit-font-smoothing: antialiased;
+}
+.pgx.pgx-dark {
+  --pgx-fg: #e8eaee; --pgx-mut: #a0a7b3; --pgx-bg: #1c1f26; --pgx-hover: #252934; --pgx-line: #3a3f4b;
+  --pgx-accent: #6d8dff; --pgx-ok: #4cc26c; --pgx-bad: #ff6b6b; --pgx-bad-soft: #3a1c1c;
+  --pgx-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .45);
+}
+.pgx *, .pgx *::before, .pgx *::after { box-sizing: border-box; }
+.pgx button {
+  -webkit-appearance: none; appearance: none; margin: 0; font: inherit; color: inherit; letter-spacing: inherit;
+  text-transform: none; box-shadow: none; min-width: 0; cursor: pointer;
+}
+.pgx button:focus-visible { outline: 2px solid var(--pgx-accent); outline-offset: 1px; }
+
+/* Compose: one slim row above the body */
+.pgx-bar {
+  display: flex; align-items: center; gap: 10px; min-height: 28px; margin: 2px 0 6px; padding: 2px;
+  border-radius: 14px; color: inherit; user-select: none;
+}
+.pgx-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px 0 12px;
+  border: 1px solid var(--pgx-line); border-radius: 12px; background: transparent; font-weight: 500;
+}
+.pgx-btn::after { content: ""; border: 4px solid transparent; border-top-color: currentColor; border-bottom: 0; opacity: .65; }
+.pgx-btn:hover, .pgx-btn[aria-expanded="true"] { background: rgba(127, 127, 127, .14); }
+.pgx-warn { flex: 1; min-width: 0; display: flex; gap: 14px; overflow: hidden; white-space: nowrap; }
+.pgx-w { overflow: hidden; text-overflow: ellipsis; }
+.pgx-bar.pgx-bad { background: var(--pgx-bad-soft); }
+.pgx-bar.pgx-bad .pgx-warn { color: var(--pgx-bad); font-weight: 500; }
+.pgx-bar.pgx-bad .pgx-w::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; border-radius: 50%; background: currentColor;
+}
+
+/* Templates menu: fixed to the viewport so compose overflow never clips it; above Gmail's layers */
+.pgx-menu {
+  position: fixed; z-index: 2147483000; top: 0; left: 0; min-width: 220px; max-width: 340px;
+  max-height: min(360px, calc(100vh - 16px)); overflow-y: auto; padding: 6px 0;
+  background: var(--pgx-bg); color: var(--pgx-fg); border: 1px solid var(--pgx-line); border-radius: 8px; box-shadow: var(--pgx-shadow);
+}
+.pgx-item { display: block; width: 100%; padding: 6px 16px; border: 0; border-radius: 0; background: transparent; text-align: left; }
+.pgx-item:hover, .pgx-item:focus { background: var(--pgx-hover); outline: none; }
+.pgx-name, .pgx-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgx-name { font-size: 13px; line-height: 20px; color: var(--pgx-fg); }
+.pgx-sub { color: var(--pgx-mut); }
+.pgx-empty { padding: 8px 16px; color: var(--pgx-mut); }
+
+/* Opened messages: removal-request bar and the subtle add-to-draft line, above the body */
+.pgx-msg { display: grid; gap: 4px; margin: 0 0 10px; color: inherit; }
+.pgx-ask {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 5px 6px 5px 12px;
+  border-radius: 8px; background: var(--pgx-bad-soft); color: var(--pgx-bad);
+}
+.pgx-ask b { font-weight: 600; }
+.pgx-act { height: 24px; padding: 0 12px; border: 1px solid currentColor; border-radius: 12px; background: transparent; color: var(--pgx-bad); font-weight: 500; }
+.pgx-act:hover { background: rgba(127, 127, 127, .12); }
+.pgx-line { color: var(--pgx-mut); }
+.pgx-link { padding: 0; border: 0; background: none; color: var(--pgx-mut); text-align: left; }
+.pgx-link:hover { color: var(--pgx-accent); text-decoration: underline; }
+.pgx-done { color: var(--pgx-ok); }
+.pgx-err { color: var(--pgx-bad); }
